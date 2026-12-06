@@ -1,0 +1,40 @@
+---
+title: "SNTP dan Masa Monotonik pada ESP32: Dua Jam, Dua Tugas"
+excerpt: "Gunakan waktu UTC untuk cap masa sensor dan jam monotonik untuk tempoh serta had masa, walaupun penyegerakan SNTP mengundurkan jam sistem."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Ukur Tempoh, Cap Waktu"
+diagramAlt: "Nod menandakan sampel dengan jam monotonik, menunggu penyegerakan UTC, lalu menganggar cap masa sampel dalam sesi but yang sama."
+diagramSteps:
+  - "Tanda sampel"
+  - "Segerakkan UTC"
+  - "Anggar cap masa"
+---
+
+Bayangkan pencatat suhu ESP32 mengambil sampel setiap dua saat. Tiba-tiba, rekod baharu mempunyai cap masa lebih awal daripada rekod sebelumnya. Sensor dan pemasa mungkin berjalan seperti biasa: SNTP baru sahaja membetulkan jam sistem. Jam sistem menjawab soalan “bilakah sampel ini diambil?”, manakala jam monotonik menjawab “berapa lama sejak sampel terakhir?”. Kedua-duanya berguna, tetapi tidak boleh saling menggantikan.
+
+## Asingkan jadual pensampelan daripada cap masa
+
+1. Gunakan `esp_timer_get_time()` daripada [ESP Timer](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/esp_timer.html) untuk menanda sampel dalam mikrosaat, mengukur tempoh dan menetapkan had masa. Untuk sela dua saat, tambah `2000000` pada sasaran sebelumnya; jika kerja terlewat beberapa sela, langkau slot yang sudah terlepas dan catatkannya. Elakkan mengambil beberapa sampel segera lalu menganggap semuanya diambil pada waktu yang dijadualkan.
+2. Selepas sambungan rangkaian tersedia, mulakan `esp_netif_sntp_init()` dengan konfigurasi pelayan yang sesuai. Dalam tugas rangkaian, gunakan `esp_netif_sntp_sync_wait()` dengan had masa atau terima pemberitahuan penyegerakan. Bacaan sensor tidak perlu menunggu SNTP. Apabila waktu sah, simpan UTC daripada `gettimeofday()`; tukar kepada waktu Malaysia hanya ketika memaparkan rekod. [Panduan waktu sistem ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/system_time.html) menerangkan mod pembetulan segera dan beransur-ansur. Kedua-duanya boleh mengubah ukuran tempoh jika anda bergantung pada jam sistem.
+3. Simpan ID sesi but, nombor turutan dan nilai monotonik bersama setiap sampel. Sebelum jam disahkan, biarkan UTC kosong. Untuk menganggar UTC bagi sampel terdahulu dalam sesi yang sama, ambil bacaan UTC dan monotonik hampir serentak sebaik sahaja penyegerakan segera disahkan. Tolak beza monotonik daripada UTC rujukan dan tandakan hasil sebagai anggaran, bukan cap masa yang diperoleh ketika pensampelan.
+
+## Contoh hipotetikal: jam berundur, sela tidak berubah
+
+| Sampel | Jam monotonik | Jam sistem yang dibaca |
+|---|---:|---|
+| 41, sebelum pembetulan | 10,000,000 µs | 04:00:05 UTC, belum disahkan |
+| 42, selepas pembetulan | 12,000,000 µs | 04:00:02 UTC, disegerakkan |
+
+Menolak dua bacaan jam sistem memberi negatif tiga saat. Menolak dua bacaan monotonik memberi tepat dua saat dalam contoh ini. Jika sampel 42 dijadikan titik rujukan, anggaran UTC bagi sampel 41 ialah 04:00:00. Ketepatannya bergantung pada ketepatan penyegerakan, hanyutan jam dan sela masa antara dua bacaan rujukan. Jangan susun rekod peranti hanya berdasarkan cap masa yang mungkin berubah; gunakan nombor turutan dalam sesi yang sama. Untuk peraturan menerima data di pelayan, lihat [panduan kualiti data sensor IoT](/blog/data-sensor-iot-timestamp-unit-validasi).
+
+## Soalan lazim
+
+### Boleh sambung kira tempoh selepas deep sleep?
+
+Tidak dengan menolak dua bacaan `esp_timer_get_time()` daripada sesi berbeza. Pemasa ini bermula semula apabila ESP32 bangun daripada deep sleep. Untuk rekod merentas sesi, gunakan sumber waktu yang memang dikekalkan dan nyatakan had hanyutannya, atau tandakan tempoh itu sebagai tidak diketahui.
+
+### Boleh guna masa pelayan menerima data?
+
+Boleh sebagai medan berasingan, bukan pengganti masa pengukuran. Tiga sampel yang dihantar sekali gus selepas Wi-Fi pulih mungkin tiba hampir serentak walaupun diambil pada sela dua saat. [Panduan dashboard dan log data](/blog/panduan-dashboard-iot-dan-data-logging-untuk-pat) membantu menentukan medan yang patut dipaparkan kepada pengguna.

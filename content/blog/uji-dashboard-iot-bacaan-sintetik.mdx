@@ -1,0 +1,38 @@
+---
+title: "Uji Dashboard IoT dengan Bacaan Sintetik yang Boleh Diulang"
+excerpt: "Gunakan set bacaan suhu rekaan, jam terkawal dan jadual jangkaan untuk mengesan kesilapan pada carta, label dan amaran dashboard."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Ujian Dashboard IoT"
+diagramAlt: "Ujian menyuntik turutan bacaan sintetik, memajukan jam pelayar, kemudian membandingkan label dan carta dengan hasil yang dijangka."
+diagramSteps:
+  - "Suntik bacaan"
+  - "Majukan jam"
+  - "Semak paparan"
+---
+
+Carta yang bergerak belum tentu memplot bacaan dengan betul. Jika sensor sebenar hanya menghasilkan suhu bilik yang hampir tetap, sukar hendak menguji sempadan amaran atau jurang data secara berulang. Gunakan bacaan sintetik untuk dashboard prototaip ESP32 berkuasa USB. Ujian pelayar ini tidak memerlukan sensor disambung. Tujuannya ialah menguji cara paparan mentafsir data, bukan mengukur ketepatan sensor.
+
+## Bina input yang boleh dikawal
+
+1. **Sediakan set ujian kecil.** Gunakan ID peranti `demo-suhu-01` dan beberapa rekod dengan `sample_id`, `measured_at` dan `temperature_c`. Gunakan cap masa ISO dengan offset `+08:00` dalam muatan; jadual di bawah meringkaskannya kepada jam tempatan. Tetapkan peraturan sebelum menguji: `>= 30.0 °C` mencetuskan amaran, nilai `null` menghasilkan jurang carta, dan bacaan sah menjadi lapuk pada umur 30 saat. Jika ukuran terbaharu tiada nilai, kad semasa memaparkan “Tiada bacaan”; ia tidak mengambil nilai sah terdahulu secara senyap. Rujuk [panduan cap masa dan validasi](/blog/data-sensor-iot-timestamp-unit-validasi) untuk membezakan nilai kosong daripada sifar.
+2. **Masukkan data di sempadan API.** Jika halaman mengambil data melalui HTTP, gunakan `page.route()` untuk memintas titik akhir sebelum membuka halaman dan `route.fulfill()` untuk mengembalikan respons ujian. Biarkan kod paparan sebenar menyusun rekod, memformat unit dan menilai amaran. [Dokumentasi Playwright tentang olok-olok API](https://playwright.dev/docs/mock) menunjukkan kaedah ini. Gunakan persekitaran ujian yang berasingan supaya bacaan simulasi tidak masuk ke rekod pengguna sebenar.
+3. **Kawal jam dan buat semakan khusus.** Pasang jam Playwright sebelum halaman mencipta pemasa. Selepas memuatkan respons sintetik, majukan masa hingga ke had dan semak teks status, nilai kad serta jurang antara titik carta tanpa tidur selama 30 saat. Pastikan halaman yang diuji mengira umur daripada jam pelayar; jam olok-olok pelayar tidak mengubah masa pelayan. Lihat [dokumentasi Clock Playwright](https://playwright.dev/docs/clock).
+
+## Jadual keputusan hipotetikal
+
+Jalankan setiap baris dengan keadaan awal yang bersih. Lajur pemerhatian di bawah ialah contoh simptom rekaan, bukan hasil ujian sebenar.
+
+| Input ujian | Jangkaan | Contoh pemerhatian yang gagal |
+| --- | --- | --- |
+| 29.9 °C pada 10:00:00, kemudian 30.0 °C pada 10:00:05 | Amaran muncul hanya pada ukuran kedua | Tiada amaran pada 30.0 °C kerana kod menggunakan `>` |
+| 28.0 °C diikuti `null` | Carta ada jurang; kad memaparkan “Tiada bacaan” | Garis jatuh ke 0 °C |
+| 31.0 °C pada 10:00:10 tiba sebelum 28.0 °C pada 10:00:05 | Kad kekal 31.0 °C; carta mengikut masa ukuran | Kad kembali ke 28.0 °C |
+| Bacaan sah terakhir pada 10:00:10; jam maju dari 10:00:39 ke 10:00:40 | Label bertukar kepada “Bacaan lapuk” | Label hanya berubah selepas muat semula |
+
+Jika semakan gagal, bandingkan muatan respons dengan cap masa pada carta sebelum mengubah kod paparan. Simpan input, jangkaan dan pemerhatian sebagai satu kes yang boleh dijalankan semula. Susun kes itu mengikut [pelan ujian projek elektronik](/blog/pelan-ujian-projek-akhir-tahun-elektronik).
+
+### Soalan lazim: Adakah ujian ini mencukupi untuk demo?
+
+Ia melindungi kelakuan paparan, tetapi pintasan API tidak menguji laluan ESP32 ke pelayan. Jalankan semakan berasingan dengan satu bacaan sebenar untuk menjejak unit dan cap masa dari log peranti hingga dashboard. Kalibrasi sensor pula memerlukan rujukan ukuran yang sesuai.

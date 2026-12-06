@@ -1,0 +1,31 @@
+---
+title: "Reka Baris Gilir Telemetri Luar Talian: Simpan, Hantar dan Sahkan"
+excerpt: "Kira kapasiti simpanan telemetri, pilih polisi apabila baris gilir penuh dan keluarkan rekod hanya selepas pelayan mengesahkan simpanan."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Aliran Telemetri Luar Talian"
+diagramAlt: "Gerbang menyimpan sampel dalam baris gilir setempat, menghantar rekod tertua ke pelayan, kemudian membuangnya selepas pengesahan simpanan."
+diagramSteps:
+  - "Simpan sampel"
+  - "Hantar yang tertua"
+  - "Sah, buang rekod"
+---
+
+Dalam prototaip meja, ESP32 berkuasa USB boleh menghantar bacaan suhu ke komputer riba yang bertindak sebagai gerbang. Jika internet terputus tetapi kedua-duanya masih berhubung pada rangkaian setempat, biarkan gerbang menyimpan bacaan sehingga pelayan boleh dicapai semula. Skop ini sengaja sempit: jika pautan ESP32 ke gerbang turut putus, reka bentuk ini tidak dapat menyelamatkan sampel yang belum sampai ke gerbang. Tentukan dahulu di mana gangguan berlaku menggunakan [peta seni bina sensor, gerbang dan awan](/blog/seni-bina-projek-iot-sensor-gateway-cloud-dashboard).
+
+## Tetapkan apa yang masuk dan apa yang boleh dibuang
+
+1. **Simpan setiap sampel sebelum penghantaran.** Buat jadual SQLite setempat dengan ID ukuran yang kekal, turutan masuk, masa asal ukuran, nilai dan unit. Jika gerbang mengesahkan penerimaan kepada ESP32, beri pengesahan hanya selepas transaksi sisipan berjaya. Jika penulisan gagal, laporkan kegagalan; jangan berpura-pura bahawa rekod sudah disimpan. [Dokumentasi komit atomik SQLite](https://www.sqlite.org/atomiccommit.html) menerangkan cara transaksi dilindungi serta andaian terhadap perkakasan simpanan.
+2. **Hadkan bilangan rekod tertunda.** Untuk pemantauan pendidikan yang lebih mementingkan sejarah terkini, buang rekod tertua apabila had dicapai, kecuali rekod yang sedang dihantar. Jika rekod itu sedang dihantar, buang rekod belum dihantar yang tertua. Catat bilangan dan julat turutan yang digugurkan dalam transaksi yang sama dengan sisipan baharu. Jika tiada rekod yang layak dibuang, tolak sampel baharu dan laporkan penolakan. Jangan gunakan polisi ini untuk data kritikal yang tidak boleh hilang.
+3. **Hantar ikut turutan dan tunggu pengesahan simpanan.** Mulakan dengan satu rekod pada satu masa. Pelayan hanya mengesahkan ID selepas transaksi simpanan berjaya, atau selepas memastikan ID dan kandungan sepadan dengan rekod sedia ada. Barulah gerbang memadam baris itu. Jika respons hilang, hantar semula ID yang sama. Pengakuan broker atau kejayaan menulis ke soket sahaja tidak mengesahkan simpanan di pangkalan data pelayan.
+
+## Anggarkan saiz dan masa pemulihan
+
+**Contoh hipotetikal:** pada satu sampel setiap 5 saat, gangguan 30 minit menghasilkan `1,800 / 5 = 360` sampel. Jika kandungan satu rekod dianggarkan 120 bait, muatan 360 rekod ialah 43,200 bait, belum termasuk indeks, halaman dan jurnal SQLite. Had 480 rekod memberikan ruang untuk kira-kira 40 minit dari baris gilir kosong. Jika pelayan mengesahkan dua rekod sesaat sementara 0.2 sampel sesaat masih masuk, kadar bersih ialah 1.8 rekod sesaat. Tunggakan 360 rekod mengambil kira-kira 200 saat untuk surut pada kadar tetap itu.
+
+Untuk menyemak reka bentuk, hadkan baris gilir ujian kepada lima rekod. Sekat pelayan, masukkan tujuh sampel bernombor tanpa penghantaran aktif, kemudian hidupkan semula proses gerbang. Jangkakan turutan 3 hingga 7 masih menunggu dan dua rekod digugurkan. Selepas sambungan pulih, gagalkan satu respons selepas pelayan menyimpan rekod; penghantaran semula tidak sepatutnya menambah baris kedua. Semak juga bahawa graf menggunakan masa ukuran, bukan masa penghantaran. [Panduan rekod data IoT](/blog/panduan-dashboard-iot-dan-data-logging-untuk-pat) membantu membezakan sejarah daripada paparan semasa.
+
+### Soalan lazim: Bolehkah saya guna RAM sahaja?
+
+Boleh jika kehilangan semua rekod tertunda semasa gerbang dimulakan semula boleh diterima dan dinyatakan dalam skop. Simpanan setempat pula tidak menjamin pemulihan daripada kerosakan cakera. Ukur ruang fail sebenar dan uji pemulihan proses sebelum menetapkan had kapasiti.

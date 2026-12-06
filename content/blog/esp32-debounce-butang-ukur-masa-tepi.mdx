@@ -1,0 +1,35 @@
+---
+title: "Debounce Butang ESP32: Tentukan Tempoh daripada Masa Tepi"
+excerpt: "Tangkap tepi ketika butang ditekan dan dilepas, pilih tempoh kestabilan daripada surihan, kemudian uji klik pantas tanpa menyekat aplikasi."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Daripada tepi ke klik"
+diagramAlt: "Setiap perubahan aras pada GPIO mencetuskan semakan semula masa stabil, kemudian perubahan yang bertahan cukup lama disahkan sebagai satu kejadian butang."
+diagramSteps:
+  - "Tangkap tepi GPIO"
+  - "Tunggu aras stabil"
+  - "Sahkan perubahan"
+---
+
+Butang mekanikal tidak semestinya menghasilkan satu tepi yang bersih. Ketika sentuhannya bergetar, GPIO boleh bertukar antara HIGH dan LOW beberapa kali sebelum stabil. Jika setiap tepi turun dianggap klik, satu tekanan boleh menambah kiraan berulang kali. Ukur tempoh getaran pada kedua-dua arah sebelum memilih selang *debounce*; nilai yang terlalu pendek menerima klik palsu, manakala nilai yang terlalu panjang boleh menelan ketukan pantas.
+
+## Tangkap tepi mentah
+
+1. Pada papan ESP32 3.3 V, pilih GPIO yang tidak dikhaskan untuk but atau memori. Sambungkan suis antara GPIO dan GND, dengan pull-up dalaman jika disokong oleh pin atau perintang luaran 10 kΩ ke 3.3 V. Semak [panduan pinout ESP32](/blog/panduan-pinout-esp32-projek-akhir-tahun-iot) dan [penerangan input terapung](/blog/pull-up-pull-down-floating-input-elektronik). Aras lazimnya HIGH ketika dilepas dan LOW ketika ditekan.
+2. Gunakan penganalisis logik dengan GND bersama dan kadar awal 1 MS/s. Tangkap sekurang-kurangnya 30 tekanan dan 30 pelepasan, termasuk tekan perlahan, ketuk pantas dan tahan lama. Ukur dari tepi pertama hingga tepi terakhir dalam setiap kelompok. Jika menggunakan gangguan GPIO pada kedua-dua tepi sebagai ganti, simpan masa dan aras dalam baris gilir yang sesuai untuk ISR; cetak daripada tugas biasa. [`esp_timer_get_time()`](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/esp_timer.html) menyediakan cap masa mikrosaat, tetapi latensi ISR dan baris gilir penuh boleh menjejaskan rekod.
+3. Pilih tempoh melebihi kelompok terpanjang dengan sedikit margin, kemudian sahkan semula dengan suis dan pendawaian sebenar. Ulang ketika aplikasi membuat kerja latar yang dijangkakan. Kadar sampel yang rendah atau ISR yang terlewat tidak membuktikan tiada tepi tambahan.
+
+## Contoh hipotetikal: mengapa 8 ms?
+
+Andaikan satu surihan tekanan menunjukkan tepi pada 0.0, 0.4, 1.3 dan 4.8 ms sebelum turun kali terakhir pada 6.2 ms. Dalam set contoh yang sama, kelompok pelepasan terpanjang ialah 5.4 ms dan tiada kelompok lain melebihi 6.2 ms. Maka 8 ms ialah titik mula yang munasabah untuk ujian ini. Jika tepi akhir pada 6.2 ms, tekanan paling awal disahkan pada 14.2 ms dari tepi pertama, ditambah masa sehingga semakan perisian seterusnya. Nombor ini bukan nilai sejagat atau hasil ukuran fizikal.
+
+## Sahkan hanya selepas aras kekal
+
+Jejak aras calon, masa aras calon terakhir berubah dan aras yang sudah disahkan. Setiap kali input mentah berubah, kemas kini calon dan mulakan semula kiraan masa. Apabila calon kekal 8 ms dan berbeza daripada aras disahkan, terima perubahan itu. Jana satu klik apabila LOW disahkan; HIGH yang disahkan menyediakan sistem untuk klik berikutnya. Ini boleh dijalankan tanpa `delay()` dengan semakan berkala, contohnya sekitar setiap 1 ms. Semakan berkala boleh terlepas denyut yang lebih singkat daripada selanya; bandingkan keputusan dengan surihan mentah semasa pengesahan.
+
+Uji 30 tekanan berasingan dan jangkakan 30 klik. Tahan butang dua saat dan jangkakan satu klik sahaja. Cuba dua ketukan rapat: jika aras HIGH di antaranya tidak kekal cukup lama, kedua-duanya mungkin dikira sebagai satu. Nyatakan sela ketukan minimum yang diperlukan aplikasi dan uji sekitar had tersebut.
+
+## Soalan Lazim
+
+**Kenapa tidak abaikan semua tepi selama 8 ms selepas tepi pertama?** Kaedah itu boleh menerima gangguan pertama sebagai klik dan menyembunyikan perubahan selepasnya. Semakan kestabilan menunggu aras calon bertahan dahulu. Jika tepi palsu masih muncul ketika butang tidak disentuh, semak GND, panjang wayar dan bias GPIO sebelum memanjangkan tempoh debounce.

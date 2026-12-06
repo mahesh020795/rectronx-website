@@ -1,0 +1,40 @@
+---
+title: "Aksara UART Rosak? Ukur Masa Bit Sebelum Tukar Tetapan"
+excerpt: "Gunakan corak 0x55, bacaan heksadesimal dan ukuran pada RX untuk membezakan kadar baud yang salah daripada masalah pendawaian atau format data."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Jejak aksara UART rosak"
+diagramAlt: "Ujian UART menghantar bait 0x55, mengukur tempoh bit pada pin RX dan menyemak bingkai serta bait yang diterima."
+diagramSteps:
+  - "Hantar 0x55"
+  - "Ukur bit di RX"
+  - "Semak bingkai"
+---
+
+Apabila terminal UART memaparkan simbol pelik, beza dahulu antara bait yang benar-benar rosak dengan bait yang sah tetapi bukan teks. Paparan terminal sahaja tidak dapat membezakan kedua-duanya. Untuk latihan ini, gunakan dua peranti berlogik 3.3 V dan satu saluran sehala. Jangan sambung port RS-232 terus ke GPIO; aras dan kekutuban isyaratnya berbeza.
+
+## Asingkan laluan sebelum menguji
+
+Matikan bekalan sebelum menukar wayar. Sambungkan TX penghantar ke RX penerima dan satukan GND; biarkan laluan balik tidak disambung buat sementara. Pastikan tiada jambatan USB-UART atau peranti lain yang turut memacu pin penerima. Jika penghantar dan penerima sudah mendapat kuasa masing-masing, tidak perlu menyatukan pin bekalan untuk ujian ini. Semak [panduan bumi bersama](/blog/common-ground-esp32-sensor-relay-motor) dan [panduan pinout ESP32](/blog/panduan-pinout-esp32-projek-akhir-tahun-iot) jika titik rujukan atau fungsi GPIO belum pasti.
+
+Tetapkan penghantar pada 115200 baud, 8N1: lapan bit data, tiada pariti, satu bit henti. Matikan kawalan aliran kerana ujian ini hanya menggunakan satu wayar isyarat dan satu wayar bumi. Hantar bait mentah `0x55` berulang kali, misalnya sekali setiap 10 ms. Jangan hantar rentetan `"0x55"`; itu menghantar empat bait aksara. Dalam UART biasa tanpa penyongsangan, talian melahu HIGH, bit mula LOW dan `0x55` mempunyai bit data berselang-seli. Dalam satu bingkai, jarak antara dua tepi berturutan dalam corak itu mewakili satu bit; jarak antara dua tepi naik berturutan mewakili dua bit.
+
+## Bacaan contoh dan tindakan
+
+Pada 115200 baud, tempoh satu bit ialah `1 000 000 / 115 200 ≈ 8.68 µs`. Letak prob pada RX penerima dengan rujukan bumi yang sama. Jadual ini ialah **contoh pemerhatian hipotetikal**, bukan hasil ukuran fizikal.
+
+| Pemerhatian hipotetikal | Jangkaan ujian | Tindakan seterusnya |
+| --- | --- | --- |
+| Selang tepi sekitar 104 µs | 8.68 µs | `1 000 000 / 104 ≈ 9 615` baud, hampir 9600. Semak kadar pada kod penghantar. |
+| TX menunjukkan corak, RX kekal HIGH | Corak yang sama di kedua-dua pin | Semak nombor GPIO, kesinambungan wayar dan sambungan TX ke RX. |
+| RX menunjukkan 8.68 µs, tetapi log mencatat ralat bingkai | Bait `55` tanpa ralat | Semak bit mula dan henti, penyongsangan, tetapan 8N1 dan bentuk gelombang pada RX. |
+| Log heksadesimal stabil tetapi terminal memaparkan simbol pelik pada data sebenar | Paparan ikut format payload | Semak sama ada payload ialah binari atau teks, serta pengekodan jika ia memang teks. |
+
+Dalam [dokumentasi UART ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/uart.html), `UART_FRAME_ERR`, `UART_PARITY_ERR` dan `UART_FIFO_OVF` ialah kejadian berbeza. Jika corak perlahan lulus tetapi bait hilang apabila dihantar berturut-turut, semak sama ada aplikasi sempat mengosongkan penimbal. Panjangkan ujian kepada blok dengan panjang dan turutan bait diketahui, kemudian bandingkan bilangan serta kandungannya. Menurunkan baud mungkin membuat gejala hilang, tetapi tidak membuktikan sama ada puncanya penimbal, tetapan atau kualiti isyarat.
+
+## Soalan Lazim
+
+**Kenapa paparan rosak hanya sebaik papan dihidupkan?** Pada ESP32 asal, [log ROM selepas reset](https://docs.espressif.com/projects/esptool/en/latest/esp32/advanced-topics/boot-mode-selection.html) menggunakan 115200 baud. Asingkan bahagian log permulaan daripada data aplikasi jika aplikasi menggunakan kadar lain. Jika log permulaan berulang ketika aplikasi sepatutnya berjalan, semak sebab reset.
+
+**Adakah `0x55` yang betul membuktikan sambungan sudah stabil?** Tidak. Ulang dengan `0x00`, `0xFF` dan data sebenar pada kadar trafik yang akan digunakan. Corak berselang-seli memudahkan pengukuran masa bit, tetapi tidak menguji semua keadaan.

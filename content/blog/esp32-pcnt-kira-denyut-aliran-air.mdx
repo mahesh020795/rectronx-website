@@ -1,0 +1,35 @@
+---
+title: "ESP32 PCNT: Daripada Denyut Sensor Aliran Air kepada Liter"
+excerpt: "Kira satu tepi bagi setiap denyut, kalibrasi denyut per liter dan tukar beza kiraan PCNT kepada kadar aliran dengan sela masa sebenar."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Denyut kepada liter"
+diagramAlt: "Sensor aliran menghasilkan denyut, PCNT ESP32 mengira tepi naik dan perisian menukar beza kiraan kepada isipadu serta kadar aliran."
+diagramSteps:
+  - "Denyut sensor"
+  - "Kiraan tepi PCNT"
+  - "Kadar dan isipadu"
+---
+
+Sensor aliran jenis turbin menghasilkan denyut apabila air memutar rotor. Bilangan denyut mewakili isipadu, manakala bilangan denyut dalam suatu sela masa mewakili kadar aliran. Pada ESP32, perkakasan PCNT (*pulse counter*) boleh mengira tepi denyut sementara aplikasi mengurus paparan atau log. Asingkan tiga perkara ketika menguji: adakah isyarat sampai ke GPIO, adakah kiraannya betul, dan adakah penukaran kepada liter tepat?
+
+## Sediakan input sebelum mengira
+
+Gunakan susunan pendidikan bertekanan rendah dengan takungan dan bekas sukatan. Jauhkan papan, penyambung USB dan bekalan daripada percikan. Semak helaian data sensor untuk voltan bekalan, jenis keluaran dan lebar denyut. Keluaran *open-collector* yang benar-benar tiada pull-up ke rel lebih tinggi boleh ditarik ke 3.3 V jika spesifikasinya membenarkan. Untuk keluaran *push-pull* 5 V, gunakan penyesuai aras yang sesuai. Kongsi GND dan semak bentuk gelombang pada input; voltan bekalan sensor sahaja tidak memberitahu voltan keluarannya.
+
+Dalam [panduan PCNT ESP-IDF untuk ESP32](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/pcnt.html), cipta unit dan saluran dengan GPIO sensor sebagai input tepi. Gunakan `pcnt_channel_set_edge_action()` untuk menambah kiraan pada tepi naik dan tidak mengubahnya pada tepi turun. Dengan satu kitaran bersih, hasilnya satu kiraan, bukan dua. Jika perlu penapis gangguan, tetapkan `max_glitch_ns` sebelum unit diaktifkan. Pilih ambang dalam julat yang disokong cip dan lebih pendek daripada denyut sah tersempit pada aliran tertinggi. Jangan gunakan penapis untuk menutup masalah aras voltan atau sambungan bumi.
+
+Untuk kiraan berterusan, aktifkan `accum_count`, daftarkan had atas dan bawah sebagai *watch point*, kosongkan kiraan semasa persediaan dan mulakan unit. Baca `pcnt_unit_get_count()` pada setiap sampel dan ambil bezanya dengan sampel sebelumnya; jangan kosongkan pembilang antara dua bacaan semasa air mengalir kerana denyut di celah operasi boleh hilang. Uji peralihan merentasi had perkakasan dengan penjana denyut, dan rancang had kiraan perisian untuk sesi panjang.
+
+## Contoh hipotetikal: tentukan faktor kalibrasi
+
+Andaikan 2.00 L air menghasilkan 910 denyut, maka faktor `K = 910 / 2.00 = 455 denyut/L`. Pada sampel berikutnya, pertambahan 76 denyut dalam 2.02 saat memberikan `76 / 455 = 0.167 L` dan `0.167 × 60 / 2.02 ≈ 4.96 L/min`. Gunakan sela masa sebenar, bukan andaian bahawa tugas berjalan tepat setiap dua saat. Simpan kiraan mentah bersama [cap masa dan unit](/blog/data-sensor-iot-timestamp-unit-validasi) supaya penukaran boleh disemak semula.
+
+Untuk mengasingkan ralat perisian, hantar 100 Hz selama tepat 200 kitaran daripada penjana 3.3 V, dengan GND bersama, dan jangkakan beza 200. Selepas itu, bandingkan isipadu yang dikira dengan bekas sukatan pada beberapa kadar aliran. Ulang setiap kadar dan asingkan larian kalibrasi daripada larian pengesahan. Gelembung, orientasi pemasangan dan aliran di bawah julat sensor boleh mengubah hubungan denyut dengan liter. Ikuti [panduan kalibrasi sensor](/blog/panduan-kalibrasi-sensor-arduino-projek-pelajar) untuk merekod sisihan, bukan hanya purata.
+
+## Soalan Lazim
+
+**Kenapa paparan tersentak pada aliran perlahan?** Dengan contoh 455 denyut/L dan tetingkap dua saat, satu denyut mengubah paparan kira-kira 0.066 L/min. Tetingkap lebih panjang melicinkan bacaan tetapi melambatkan respons.
+
+**Adakah sifar denyut bermaksud tiada aliran?** Tidak semestinya. Aliran mungkin terlalu perlahan, rotor tersekat atau wayar isyarat terputus. Pembilang ini bukan alat keselamatan atau meter untuk pengebilan.

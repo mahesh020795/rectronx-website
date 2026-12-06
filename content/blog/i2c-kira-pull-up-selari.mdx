@@ -1,0 +1,39 @@
+---
+title: "I2C: Kira Rintangan Pull-Up Apabila Modul Disambung Selari"
+excerpt: "Kira rintangan setara pada SDA dan SCL, semak had arus dan ukur masa naik sebelum memilih pull-up untuk bas I2C 3.3 V."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Semakan pull-up I2C"
+diagramAlt: "Aliran semakan I2C bermula dengan menyenaraikan perintang pada setiap talian, mengira rintangan selari dan mengukur masa naik serta voltan LOW."
+diagramSteps:
+  - "Semak perintang"
+  - "Kira nilai selari"
+  - "Ukur tepi dan LOW"
+---
+
+Dua modul I2C boleh berfungsi elok secara berasingan tetapi gagal apabila dipasang bersama. Sebelum menukar pustaka, semak perintang pull-up pada papan hos dan kedua-dua modul. Pada bas I2C 3.3 V biasa, keluaran jenis *open-drain* menarik talian ke LOW; apabila semua peranti melepaskannya, pull-up menaikkan voltan semula. Terlalu banyak pull-up membebankan peranti yang menarik talian ke LOW. Terlalu sedikit pula boleh menyebabkan talian lambat mencapai HIGH.
+
+## Kira untuk setiap talian
+
+1. Matikan bekalan. Rujuk skematik atau label pelompat pateri pada setiap papan. Senaraikan semua laluan pull-up bagi SDA dan SCL secara berasingan, termasuk yang diaktifkan pada hos. Jika ada penukar aras, kira setiap sisi secara berasingan. Jangan satukan pull-up 5 V dan 3.3 V pada GPIO 3.3 V.
+2. Untuk perintang yang menuju rel yang sama, gunakan `1/Rsetara = 1/R1 + 1/R2 + ...`. Jangan campurkan nilai SDA dengan SCL. Dua perintang 4.7 kΩ pada SDA memberikan 2.35 kΩ pada SDA; ulang kiraan untuk SCL.
+3. Semak kedua-dua had dalam [spesifikasi I2C NXP UM10204](https://www.nxp.com/docs/en/user-guide/UM10204.pdf). Had bawah datang daripada keupayaan peranti paling lemah menarik talian ke LOW: `Rmin = (VDD - VOLmaks) / IOL`. Had atas datang daripada masa naik: `Rmaks = tmaks / (0.8473 × Cbas)`. Gunakan spesifikasi peranti sebenar dan anggaran kapasitans ketika semua modul serta kabel dipasang.
+
+## Contoh kiraan: dua modul pada 400 kHz
+
+Andaikan kapasitans 120 pF pada satu talian dan semua peranti yang menariknya ke LOW menyokong 3 mA pada paling tinggi 0.4 V. Pada bekalan 3.3 V, had bawah ialah `(3.3 - 0.4) / 0.003 ≈ 967 Ω`. Untuk Fast-mode, had masa naik ialah 300 ns, jadi had atas kira-kira `300 ns / (0.8473 × 120 pF) = 2.95 kΩ`.
+
+Satu pull-up 4.7 kΩ menghasilkan anggaran masa naik 478 ns, melebihi had. Dua pull-up 4.7 kΩ selari memberikan 2.35 kΩ dan kira-kira 239 ns. Pada LOW 0.4 V, arusnya kira-kira 1.23 mA. Sebaliknya, lima perintang 4.7 kΩ menghasilkan 940 Ω, di bawah had contoh walaupun tepi naik lebih cepat. Nilai ini ialah anggaran, bukan bacaan osiloskop. Tinggalkan margin untuk toleransi perintang dan pertambahan kapasitans.
+
+## Sahkan pada bas lengkap
+
+Dengan semua modul tersambung, guna prob osiloskop 10× dengan sambungan bumi yang pendek. Pada SDA dan SCL, ukur masa dari 30% ke 70% voltan rel, bukan tetapan lalai 10% ke 90%. Ukur juga voltan LOW ketika hos memacu talian dan ketika modul memberi ACK pada SDA. Penganalisis logik membantu menyemak urutan transaksi tetapi tidak menunjukkan bentuk tepi atau voltan LOW sebenar. Akhir sekali, ulang bacaan daftar daripada setiap modul, bukan sekadar mengesan alamat sekali.
+
+Jika masa naik terlalu panjang sedangkan LOW masih selesa, pendekkan kabel atau pilih rintangan lebih kecil yang masih dalam julat. Jika LOW terlalu tinggi, semak sambungan bumi dan buang satu set pull-up berlebihan sebelum menguji semula. Jika bentuk gelombang baik tetapi dua modul masih gagal bersama, semak sama ada alamatnya bertindih. Panduan [pull-up dan input terapung](/blog/pull-up-pull-down-floating-input-elektronik) menerangkan peranan bias, manakala [pelan ujian elektronik](/blog/pelan-ujian-projek-akhir-tahun-elektronik) membantu menetapkan kriteria lulus yang boleh diulang.
+
+## Soalan Lazim
+
+**Boleh guna pull-up dalaman ESP32 sahaja?** Jangan anggap cukup untuk 400 kHz. Semak nilai yang dijamin dan ukur masa naik pada pemasangan sebenar.
+
+**Perlu buang pull-up daripada semua modul kecuali satu?** Tidak semestinya. Bilangan perintang bukan kriteria lulus; rintangan setara, paras LOW dan masa naik yang menentukan.

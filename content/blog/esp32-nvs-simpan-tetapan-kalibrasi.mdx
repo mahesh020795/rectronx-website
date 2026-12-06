@@ -1,0 +1,43 @@
+---
+title: "Simpan Tetapan Kalibrasi ESP32 dalam NVS Tanpa Hilang Selepas But"
+excerpt: "Simpan pekali sensor sebagai satu rekod berversi, sahkan ia selepas bekalan diputuskan dan bezakan rekod hilang daripada kegagalan storan."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Rekod Kalibrasi Kekal"
+diagramAlt: "Pekali yang telah disahkan dibungkus sebagai satu rekod, ditulis ke NVS, kemudian diperiksa semula semasa but."
+diagramSteps:
+  - "Sahkan pekali"
+  - "Simpan rekod NVS"
+  - "Semak selepas but"
+---
+
+Selepas menentukur sensor analog, anda mungkin memperoleh dua nombor: pekali skala dan ofset. Jika kedua-duanya cuma disimpan dalam RAM, alat boleh kembali menunjukkan nilai asal selepas bekalan diputuskan. Non-Volatile Storage (NVS) pada ESP32 menyimpan pasangan kunci dan nilai dalam flash. Cabarannya bukan sekadar mendapatkan semula nombor: kedua-dua pekali mesti datang daripada sesi kalibrasi yang sama dan sepadan dengan sensor yang terpasang.
+
+## Reka satu rekod untuk satu kalibrasi
+
+Untuk demonstrasi dengan isyarat 1 V, gunakan formula `voltan = bacaan * skala + ofset`. Simpan versi format, ID sensor, skala dalam bahagian per sejuta dan ofset dalam mikrovolt. Contohnya, skala `1020000` bermaksud 1.02 dan ofset `-15000` bermaksud tolak 15 mV. Dengan input 1,000 mV, nilai terkoreksi ialah 1,005 mV. Gunakan perantaraan integer 64 bit jika mengira dengan unit mikrovolt dan skala integer supaya hasil darab tidak melimpah.
+
+Simpan keempat-empat medan sebagai satu rekod binari berkod tetap di bawah satu kunci, misalnya `cal_rec` dalam ruang nama `sensor_cfg`. Tetapkan susunan bait, saiz dan jenis setiap medan supaya perubahan pengkompil atau firmware tidak mengubah tafsiran rekod secara senyap. Satu rekod mengelakkan aplikasi memadankan skala baharu dengan ofset lama akibat kemas kini dua kunci yang berasingan; ia bukan jaminan bahawa penulisan baharu pasti terselamat ketika bekalan terputus.
+
+## Simpan dan baca semula dengan sengaja
+
+1. Dalam ESP-IDF, mulakan NVS dengan `nvs_flash_init()`. Semak semua kod pulangan, termasuk semasa membuka ruang nama dengan `nvs_open()`. Bezakan rekod yang belum wujud daripada partition yang gagal dimulakan. Jangan padam seluruh partition secara automatik apabila berlaku ralat; tetapan lain mungkin berkongsi storan itu.
+2. Uji pekali terhadap voltan rujukan yang tidak digunakan semasa kalibrasi, seperti dalam [panduan kalibrasi sensor untuk pelajar](/blog/panduan-kalibrasi-sensor-arduino-projek-pelajar). Selepas operator memilih Simpan, panggil `nvs_set_blob()` dan kemudian `nvs_commit()`. Hanya laporkan kejayaan jika kedua-duanya berjaya. Menutup pemegang sahaja tidak menggantikan langkah menyimpan. Lihat [rujukan NVS ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/storage/nvs_flash.html) untuk kontrak API dan had storan.
+3. Semasa but, semak panjang rekod dengan `nvs_get_blob()` sebelum membaca kandungannya. Semak versi, ID sensor dan julat pekali yang munasabah untuk litar. Jika tidak sah, papar status Belum ditentukur dan tandakan bacaan sebagai belum dikoreksi. Jangan tampilkan bacaan itu sebagai hasil kalibrasi.
+
+## Jadual semakan hipotetikal
+
+| Ujian dengan input rujukan 1,000 mV | Jangkaan | Contoh pemerhatian hipotetikal |
+|---|---|---|
+| Simpan rekod sah, putus dan sambung bekalan | Pekali dipulihkan | 1,005 mV; status Ditentukur |
+| Ubah pekali dalam RAM tanpa menekan Simpan, kemudian but semula | Rekod terakhir kekal | 1,005 mV; suntingan draf hilang |
+| But dengan ID sensor yang berbeza | Rekod ditolak | 1,000 mV; status Belum ditentukur |
+
+Masukkan kes ini dalam [pelan ujian elektronik](/blog/pelan-ujian-projek-akhir-tahun-elektronik) dan logkan sebab rekod ditolak. Uji gangguan kuasa semasa penulisan hanya pada papan latihan yang kandungan flashnya boleh dipulihkan; hasil jadual di atas tidak merangkumi senario itu.
+
+## Soalan lazim
+
+### Patut simpan pekali pada setiap bacaan sensor?
+
+Tidak. Simpan apabila pengguna mengesahkan perubahan, dan langkau penulisan jika rekod tidak berubah. Gunakan RAM untuk data sementara. NVS sesuai untuk tetapan kecil yang jarang berubah; penulisan berterusan menambah kerja flash dan bukan cara yang baik untuk menyimpan siri bacaan sensor.

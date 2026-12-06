@@ -30,6 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getAllPosts();
   const blogPages: MetadataRoute.Sitemap = posts.map((post) => ({
     url: `${base}/blog/${post.slug}`,
+    ...(post.diagram && { images: [`${base}${post.diagram.url}`] }),
     lastModified: new Date(post.date),
     changeFrequency: "monthly",
     priority: 0.7,

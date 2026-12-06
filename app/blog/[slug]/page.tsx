@@ -68,7 +68,10 @@ export default async function BlogPostPage({
 
   return (
     <div className="pt-24 bg-slate-50 min-h-screen">
-      <JsonLd schema={articleSchema(post)} />
+      <JsonLd schema={{
+        ...articleSchema(post),
+        ...(post.diagram && { image: [`https://rectronx.com${post.diagram.url}`] }),
+      }} />
       <JsonLd
         schema={breadcrumbSchema([
           { name: "Home", url: "https://rectronx.com" },
@@ -167,7 +170,16 @@ export default async function BlogPostPage({
               </div>
             </div>
 
-            {/* Hero image */}
+            {post.diagram ? (
+              <figure className="mb-8" lang="ms-MY">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={post.diagram.url} alt={post.diagram.alt} width={720} height={360} className="h-auto w-full rounded-lg" />
+                <figcaption className="mt-2 text-sm leading-relaxed text-slate-600">
+                  {post.diagram.alt}{" "}
+                  <a href={post.diagram.url} className="font-medium text-blue-700 hover:underline">Lihat rajah penuh</a>
+                </figcaption>
+              </figure>
+            ) : (
             <div className="rounded-2xl overflow-hidden mb-8 h-48 sm:h-[380px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -177,6 +189,7 @@ export default async function BlogPostPage({
                 loading="eager"
               />
             </div>
+            )}
 
             {/* Prose content */}
             <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 lg:p-10">

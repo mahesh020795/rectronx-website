@@ -1,0 +1,39 @@
+---
+title: "Kalibrasi ADC ESP32 dalam Milivolt dengan Rujukan Multimeter"
+excerpt: "Bandingkan bacaan ADC dengan voltan pada pin, kira pembetulan dua titik dan sahkan ketepatan pada titik yang tidak digunakan untuk kalibrasi."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Daripada Pin ke Milivolt"
+diagramAlt: "Voltan rujukan masuk ke pin ADC1, bacaan ditukar kepada milivolt, kemudian dibandingkan dengan multimeter."
+diagramSteps:
+  - "Voltan pada pin"
+  - "Tukar ke milivolt"
+  - "Banding multimeter"
+---
+
+Dua papan ESP32 boleh memberikan kiraan ADC berbeza walaupun menerima voltan yang sama. Sebelum menukar bacaan itu kepada suhu atau paras air, semak dahulu voltan yang sebenarnya sampai ke pin. Untuk latihan ini, sasarannya ialah mengukur isyarat antara 200 hingga 800 mV pada ESP32 asal. Julat sempit ini memudahkan anda membezakan ralat sistematik daripada hingar.
+
+Formula `raw * 3300 / 4095` menganggap 3.3 V bersamaan dengan skala penuh ADC. Andaian itu tidak sesuai di sini. Menurut [panduan penentukuran ADC Espressif](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/adc/adc_calibration.html), voltan rujukan nominal ESP32 ialah 1,100 mV tetapi boleh berbeza antara cip. Penentukuran mengurangkan kesan perbezaan ini; ia tidak menjadikan ADC sebuah multimeter.
+
+## Bina ujian tiga titik
+
+1. Gunakan bekalan DC voltan rendah yang stabil dan boleh dilaras untuk menjana 200, 500 dan 800 mV. Satukan GND bekalan dengan GND papan. Ukur output sebelum menyambungkannya ke GPIO34, kemudian ukur semula terus antara pin itu dengan GND semasa ADC membaca. Semak dahulu [panduan pinout ESP32](/blog/panduan-pinout-esp32-projek-akhir-tahun-iot) jika anda menggunakan papan lain.
+2. Dalam Arduino-ESP32, tetapkan atenuasi pin kepada 0 dB dengan `analogSetPinAttenuation()` dan gunakan `analogReadMilliVolts()`. [Dokumentasi ADC Arduino-ESP32](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/adc.html) menyenaraikan julat boleh ukur 100 hingga 950 mV pada 0 dB untuk ESP32 asal. Ini julat pengukuran, bukan had keselamatan pin.
+3. Selepas voltan stabil, ambil 32 bacaan bagi setiap titik. Catat purata, minimum dan maksimum, bersama bacaan multimeter. Mulakan dengan Wi-Fi dimatikan; kemudian ulang dalam keadaan penggunaan sebenar. GPIO34 berada pada ADC1, jadi ujian itu bukan semata-mata ujian [konflik ADC2 dengan Wi-Fi](/blog/esp32-adc2-wifi-problem-fix).
+
+## Kira pembetulan, kemudian uji secara bebas
+
+**Contoh hipotetikal:** multimeter menunjukkan 200 dan 800 mV, manakala purata daripada API ialah 210 dan 790 mV. Untuk membetulkan baki ralat sistematik, guna pekali skala `a = (800 - 200) / (790 - 210) = 1.03448` dan ofset `b = 200 - a * 210 = -17.24 mV`. Voltan terkoreksi ialah `a * bacaan_mV + b`.
+
+Pada titik ketiga, multimeter menunjukkan 500 mV dan API memberikan purata 504 mV. Selepas pembetulan, hasilnya kira-kira 504.1 mV. Jika had latihan ialah ralat purata maksimum 10 mV, kedua-dua bacaan lulus pada titik ini. Malah, pembetulan sedikit memburukkan bacaan pertengahan. Tambah beberapa titik semakan sebelum memutuskan sama ada pembetulan itu berbaloi. Jangan laporkan dua titik yang digunakan untuk mengira pekali sebagai bukti ketepatan bebas.
+
+## Bila pembetulan tidak membantu
+
+Jika bacaan tersekat pada had atas, pekali baharu tidak dapat memulihkan maklumat yang sudah hilang. Jika bacaan melompat-lompat, selesaikan dahulu masalah bekalan, laluan GND atau impedans sumber. Purata boleh mengurangkan kesan hingar, tetapi tidak membetulkan input tepu atau tindak balas yang tidak linear. Apabila sensor dipasang semula, sahkan sekali lagi pada penyambung sebenar: sumber yang berimpedans tinggi boleh berkelakuan berbeza daripada bekalan ujian.
+
+## Soalan lazim
+
+### Boleh guna pekali yang sama pada papan ganti?
+
+Jangan anggap begitu. Ulang semakan sekurang-kurangnya pada dua hujung julat dan satu titik pertengahan selepas menukar papan, atenuasi atau litar input. Rekodkan juga ketepatan multimeter; had lulus anda tidak sepatutnya lebih ketat daripada kemampuan rujukan.

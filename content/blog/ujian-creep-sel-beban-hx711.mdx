@@ -1,0 +1,37 @@
+---
+title: "Ujian Creep Sel Beban dengan HX711: Ukur Hanyutan pada Beban Tetap"
+excerpt: "Gunakan jisim tetap, siri bacaan tanpa beban dan satu pengiraan mudah untuk menilai perubahan bacaan penimbang HX711 sepanjang 30 minit."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Ujian Creep HX711"
+diagramAlt: "Beban tetap diletakkan pada sel beban, bacaan HX711 dicatat mengikut masa, kemudian perubahannya dibandingkan dengan bacaan awal."
+diagramSteps:
+  - "Letak beban tetap"
+  - "Log bacaan HX711"
+  - "Kira hanyutan"
+---
+
+Penimbang prototaip mungkin menunjukkan 2 kg sejurus selepas beban diletakkan, kemudian berubah beberapa gram walaupun beban tidak bergerak. Creep ialah perubahan keluaran sel beban mengikut masa di bawah beban tetap. Namun, perubahan yang muncul pada skrin ialah gabungan kesan mekanik, suhu dan elektronik. Ujian meja ini mengukur hanyutan keseluruhan prototaip sambil membantu anda mengecilkan senarai punca.
+
+## Sediakan penimbang dan kawalan
+
+Gunakan sel beban jenis rasuk 5 kg, modul HX711 yang serasi dengan logik papan dan pemberat 2 kg yang stabil. Pasang hujung tetap pada tapak tegar dan platform pada hujung beban mengikut lukisan pemasangan model tersebut. Pastikan platform bebas daripada sentuhan dengan tapak dan wayar tidak menarik bahagian yang melentur. Ambil kira berat platform apabila menyemak kapasiti. Jangan jatuhkan pemberat ke atas platform.
+
+Sambungkan pasangan pengujaan jambatan ke E+ dan E-, serta pasangan isyarat ke A+ dan A-, berpandukan dokumen sel beban dan label modul. Jangan meneka fungsi daripada warna wayar. Sambungkan DOUT dan PD_SCK dengan bumi bersama. Pilih saluran A dan, jika modul menyokongnya, tetapkan kadar 10 sampel sesaat secara konsisten. [Helaian data HX711 oleh Avia Semiconductor](https://cdn.sparkfun.com/assets/b/f/5/a/e/hx711F_EN.pdf) menerangkan tetapan kadar dan antara muka ini. Resolusi 24 bit pada ADC bukan jaminan ketepatan penimbang.
+
+## Jalankan dua sesi selama 30 minit
+
+1. Biarkan papan dan platform mencapai keadaan terma yang stabil. Buat tara dengan platform kosong, kemudian tentukur skala menggunakan jisim diketahui. Gunakan faktor yang sama sepanjang ujian; matikan fungsi tara automatik. Untuk merancang titik rujukan, lihat [panduan penentukuran sensor](/blog/arduino-sensor-calibration-student-projects).
+2. Jalankan sesi kawalan tanpa beban tambahan. Simpan bacaan mentah, gram dan suhu sekitar jika tersedia. Laporkan median daripada tetingkap lima saat yang berakhir pada saat ke-10, minit ke-1, ke-5, ke-15 dan ke-30. Tetingkap yang sama memudahkan perbandingan tanpa menyembunyikan data mentah.
+3. Ulang jadual itu dengan pemberat diletakkan perlahan-lahan di tengah platform. Mulakan pemasa apabila tangan tidak lagi menyentuh pemberat. Selepas 30 minit, angkat beban dan perhatikan sama ada bacaan kosong kembali menghampiri garis dasar. Ulang sesi beban selepas bacaan kosong stabil untuk menilai kebolehulangan.
+
+## Contoh hipotesis: bezakan perubahan daripada ralat awal
+
+Dengan beban 2,000 g, median pada saat ke-10 ialah 2,000.8 g dan pada minit ke-30 ialah 2,004.3 g. Perubahan ialah 2,004.3 − 2,000.8 = **+3.5 g**, bersamaan **0.07% daripada kapasiti 5,000 g**. Ralat awal +0.8 g bukan sebahagian daripada perubahan itu. Jika kawalan kosong turut bergerak +2.8 g, periksa suhu dan bekalan sebelum mengaitkan perubahan sesi beban dengan creep sel. Jangan terus menolak satu nilai daripada satu lagi dan menganggap bakinya ialah creep tulen.
+
+Sebagai had prototaip, anda boleh menetapkan hanyutan maksimum 2 g dalam tetingkap ujian ini; contoh tadi tidak lulus. Lengkung yang boleh diulang ketika dibebankan menyokong siasatan lanjut, tetapi pemasangan yang melentur atau tergelincir juga boleh menghasilkan corak serupa. [Helaian data Flintec BK2](https://www.flintec.com/media/datasheets/bk2-datasheet-en.pdf#page=2) menunjukkan contoh spesifikasi creep 30 minit yang dinyatakan relatif kepada keluaran terkadar. Ujian prototaip ini tidak setara dengan ujian pengeluar. Simpan kaedah, keadaan dan graf mengikut [panduan merekod data eksperimen](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot).
+
+## Soalan Lazim
+
+**Boleh guna purata lebih panjang untuk menghapuskan creep?** Tidak. Purata mengurangkan turun naik jangka pendek, tetapi hanyutan perlahan tetap ada. Bandingkan bacaan dalam tetingkap yang sama dan elakkan menukar tetapan penapis antara sesi.

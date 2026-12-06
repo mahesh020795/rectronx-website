@@ -1,0 +1,35 @@
+---
+title: "MQTT Retained: Cara Mengesan Bacaan Sensor yang Sudah Lapuk"
+excerpt: "Bezakan bacaan terakhir yang disimpan oleh broker daripada bacaan semasa, dan uji bila dashboard patut menandakan data lapuk."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Semak Umur Bacaan MQTT"
+diagramAlt: "Dashboard menerima bacaan retained daripada broker, mengira umur berdasarkan masa ukuran, kemudian memaparkan status kesegaran data."
+diagramSteps:
+  - "Terima bacaan"
+  - "Kira umur data"
+  - "Papar status"
+---
+
+Dashboard membuka paparan suhu pada 28.4 °C walaupun ESP32 sudah dicabut daripada USB. Nilai itu tidak semestinya salah: mungkin itulah bacaan terakhir yang diterima broker. Yang salah ialah melabelkannya sebagai suhu semasa. Dalam prototaip meja dengan ESP32 dan sensor suhu berlogik 3.3 V, gunakan mesej retained supaya paparan baharu tidak kosong, tetapi tentukan kesegaran bacaan secara berasingan.
+
+## Reka paparan yang boleh menua
+
+1. **Asingkan nilai terakhir daripada sejarah.** Terbitkan petikan keadaan dengan `RETAIN=1` ke `lab/meja-01/suhu/terakhir`. Hantar siri ukuran ke topik sejarah tanpa retain jika aplikasi memerlukannya. Broker bukan pangkalan data sejarah: untuk setiap topik, pelanggan baharu yang meminta mesej retained mendapat nilai simpanan terakhir yang masih tersedia, bukan semua ukuran terdahulu. Lihat seksyen 3.3.1.3 dalam [spesifikasi MQTT 5.0 OASIS](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html).
+2. **Bawa masa asal ukuran.** Sertakan `measured_at`, `sample_id` dan `temperature_c`. Simpan `received_at` berasingan pada pelayan untuk menyiasat kelewatan. Jika jam peranti belum disegerakkan, jangan isi `measured_at` dengan masa dashboard dibuka. Paparkan “masa ukuran tidak diketahui” dan elakkan dakwaan bahawa data masih segar. Panduan [cap masa dan validasi sensor](/blog/data-sensor-iot-timestamp-unit-validasi) menerangkan beza kedua-dua masa ini.
+3. **Kira umur secara berkala.** Jika sensor menyampel setiap 10 saat, mulakan dengan had 30 saat: apabila umur mencapai had, tukar label kepada “Bacaan lapuk” walaupun tiada mesej baharu diterima. Kekalkan nombor dengan label “Bacaan terakhir” dan paparkan waktu ukurannya. Jika tiada petikan diterima, paparkan “Tiada bacaan”. Jangan samakan status data lapuk dengan pengesahan bahawa peranti sudah terputus.
+
+## Semak tiga keadaan pada topik ujian
+
+**Contoh hipotetikal:** terbitkan 28.4 °C dengan `measured_at` 14:02:00 waktu Malaysia. Hentikan penerbit dan buka pelanggan baharu pada 14:02:12. Umurnya 12 saat, jadi bacaan masih dalam had. Biarkan paparan terbuka hingga 14:02:30: label mesti bertukar tanpa menunggu mesej lain. Buka semula dashboard pada 14:02:45; umur mesti 45 saat, bukan sifar. Jika label kembali segar, semak sama ada kod menggunakan masa terima atau masa halaman dimuatkan.
+
+Untuk menguji keadaan kosong, terbitkan mesej dengan muatan sepanjang sifar dan `RETAIN=1` pada **topik ujian yang sama**, kemudian langgan menggunakan pelanggan baharu. `{}` ialah JSON yang mengandungi dua bait, bukan muatan kosong. Padam cache paparan ujian juga supaya anda boleh membezakan simpanan broker daripada simpanan pelayar. Catat masa ukuran, masa terima dan label yang dipaparkan bagi setiap langkah. Rujuk [panduan dashboard dan rekod data](/blog/panduan-dashboard-iot-dan-data-logging-untuk-pat) apabila menyusun log semakan.
+
+## Perangkap dan had
+
+Apabila menghantar semula sejarah selepas gangguan, jangan terbitkan setiap ukuran lama ke topik nilai terakhir. Ukuran yang tiba lewat boleh menggantikan petikan yang lebih baharu. Bandingkan masa ukuran yang sah sebelum mengganti petikan; di dashboard, rawat cap masa jauh di hadapan sebagai masalah jam, bukan sebagai umur negatif yang dianggap segar.
+
+### Soalan lazim: Adakah Message Expiry Interval menggantikan semakan umur?
+
+Tidak. MQTT 5 boleh mengehadkan tempoh broker menyimpan mesej, tetapi tempoh itu tidak mengambil kira masa ukuran menunggu dalam peranti sebelum dihantar. Ia juga tidak memadam nilai yang sudah diterima oleh dashboard. Gunakan luput broker untuk mengurus simpanan dan semakan umur untuk menentukan label paparan.

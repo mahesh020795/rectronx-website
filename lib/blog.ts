@@ -13,7 +13,13 @@ export interface BlogPost {
   date: string;
   readTime: string;
   language: "en-MY" | "ms-MY";
+  diagram?: { url: string; alt: string };
   content: string;
+}
+
+function getDiagram(slug: string, data: Record<string, unknown>): BlogPost["diagram"] {
+  if (typeof data.diagramAlt !== "string" || !data.diagramAlt.trim()) return undefined;
+  return { url: `/images/blog/diagrams/${slug}.svg`, alt: data.diagramAlt };
 }
 
 function detectPostLanguage(title: string, excerpt: string, content: string): "en-MY" | "ms-MY" {
@@ -45,6 +51,7 @@ export function getAllPosts(): Omit<BlogPost, "content">[] {
         date: data.date,
         readTime: readingTime(content).text,
         language: resolveLanguage(data, data.title, data.excerpt, content),
+        diagram: getDiagram(slug, data),
       };
     })
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -129,6 +136,7 @@ export function getPost(slug: string): BlogPost | null {
     date: data.date,
     readTime: readingTime(content).text,
     language: resolveLanguage(data, data.title, data.excerpt, content),
+    diagram: getDiagram(slug, data),
     content,
   };
 }

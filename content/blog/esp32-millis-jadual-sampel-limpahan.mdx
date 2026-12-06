@@ -1,0 +1,53 @@
+---
+title: "Jadual Sampel ESP32 dengan millis(): Uji Peralihan daripada Nilai Maksimum ke Sifar"
+excerpt: "Jadualkan bacaan menggunakan beza masa tak bertanda, kemudian suntik nilai jam di sekitar sempadan 32 bit untuk menguji limpahan tanpa menunggu berminggu-minggu."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Jadual Merentas Limpahan"
+diagramAlt: "Jam ujian melintasi nilai maksimum ke sifar, beza masa dikira dan satu sampel diambil apabila sela cukup."
+diagramSteps:
+  - "Baca jam"
+  - "Kira beza masa"
+  - "Ambil sampel"
+---
+
+Pencatat suhu yang mengambil satu sampel sesaat perlu terus bekerja apabila kiraan `millis()` kembali ke sifar. Pada Arduino-ESP32, [kod sumber Espressif](https://github.com/espressif/arduino-esp32/blob/master/cores/esp32/esp32-hal-misc.c) menunjukkan bahawa fungsi itu menukar masa pemasa kepada milisaat dan memulangkan `unsigned long`. Bagi kiraan 32 bit, sempadannya ialah 4,294,967,296 ms, kira-kira 49.7 hari. Anda boleh menguji sempadan itu dengan beberapa nombor sahaja.
+
+## Bandingkan tempoh, bukan kedudukan jam
+
+Elakkan syarat `sekarang >= terakhir + sela` untuk jam yang boleh berpusing. Jika hasil tambah sudah berpusing tetapi jam semasa belum, nilai sasaran yang kecil boleh mencetuskan bacaan terlalu awal. Sebaliknya, tolak dua bacaan dan simpan hasil dalam `uint32_t`. Operasi ini memberikan beza modulo 2 kuasa 32. Selagi tempoh sebenar sejak rujukan kurang daripada satu kitaran penuh, hasilnya masih mewakili masa berlalu. [Contoh BlinkWithoutDelay Arduino](https://github.com/arduino/arduino-examples/blob/main/examples/02.Digital/BlinkWithoutDelay/BlinkWithoutDelay.ino) menggunakan perbandingan beza untuk menentukan bila LED patut bertukar; prinsip yang sama boleh mencetuskan bacaan sensor.
+
+```cpp
+bool waktuSampel(uint32_t sekarang, uint32_t &terakhir) {
+  constexpr uint32_t sela = 1000;
+  const uint32_t berlalu = sekarang - terakhir;
+  if (berlalu < sela) return false;
+  terakhir = sekarang;
+  return true;
+}
+```
+
+Dalam `setup()`, isi `terakhir` dengan bacaan `millis()`. Dalam `loop()`, hantar bacaan jam semasa kepada fungsi dan baca sensor hanya apabila hasilnya `true`. Kod ini sengaja menjadualkan semula dari masa bacaan sebenar. Jika gelung lambat, ia mengambil satu bacaan, bukan mengejar sampel lama dengan bacaan berturut-turut. Kesannya, fasa berubah sebanyak kelewatan yang terkumpul. Ini sesuai jika sensor memerlukan sela minimum dan penjajaran kepada saat tetap tidak penting. Untuk cap masa kalendar, asingkan tugas itu seperti dalam [panduan SNTP dan jam monotonik](/blog/esp32-sntp-cap-masa-jam-monotonik).
+
+## Uji jam tiruan sebelum menyambung sensor
+
+Mulakan `terakhir` pada `0xFFFFFF00`. Panggil fungsi mengikut turutan dalam jadual, dengan pemboleh ubah rujukan yang sama sepanjang ujian. Jangkaan ini datang daripada pengiraan, bukan bacaan perkakasan.
+
+| Jam yang disuntik | Beza dari rujukan semasa | Jangkaan |
+|---|---:|---|
+| `0xFFFFFFFF` | 255 ms | Tunggu |
+| `0x00000000` | 256 ms | Tunggu |
+| `0x000002E7` | 999 ms | Tunggu |
+| `0x000002E8` | 1000 ms | Ambil satu sampel |
+| `0x000002E8` sekali lagi | 0 ms | Tunggu |
+
+Jadikan baris pertama ujian regresi khusus. Jika seseorang menukar syarat kepada perbandingan terus dengan sasaran yang dibina daripada `terakhir + sela`, sasaran yang sudah melimpah menjadi `0x000002E8`. Jam `0xFFFFFFFF` sudah lebih besar daripada sasaran itu walaupun baru 255 ms berlalu. Ujian mesti gagal jika keadaan ini mencetuskan bacaan.
+
+Untuk kes kedua, mulakan rujukan pada 10,000 ms dan lompat terus ke 13,400 ms. Jangka hanya satu bacaan, kemudian tiada bacaan baharu sehingga 14,400 ms. Cuba juga laluan biasa tanpa limpahan supaya pembetulan sempadan tidak merosakkan pensampelan harian. Apabila menyambung semula sensor, simpan masa bacaan sebenar dan nombor turutan; jangan isikan jurang dengan nilai yang tidak pernah diukur. Lihat [panduan kualiti data sensor](/blog/data-sensor-iot-timestamp-unit-validasi) untuk cara merekod data hilang.
+
+## Soalan lazim
+
+### Bolehkah pembilang ini memulihkan masa selepas papan dimulakan semula?
+
+Tidak. Limpahan mengekalkan kesinambungan kiraan modulo dalam sesi yang sama, tetapi but semula memulakan sesi baharu. Tetapkan semula rujukan pensampelan dan gunakan ID sesi dalam log supaya kiraan sebelum dan selepas but tidak ditolak antara satu sama lain.

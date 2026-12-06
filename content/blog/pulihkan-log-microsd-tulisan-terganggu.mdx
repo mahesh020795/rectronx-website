@@ -1,0 +1,41 @@
+---
+title: "Pulihkan Log microSD Selepas Penulisan Terputus"
+excerpt: "Reka format rekod yang boleh disemak, asingkan fail lama selepas gangguan kuasa dan sambung log tanpa menganggap baris terakhir selamat."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Pemulihan Log microSD"
+diagramAlt: "Fail lama dibaca tanpa ditulis semula, rekod lengkap dan CRC diperiksa mengikut turutan, kemudian sesi baharu dimulakan dalam fail lain."
+diagramSteps:
+  - "Baca fail lama"
+  - "Sahkan rekod"
+  - "Buka fail baharu"
+---
+
+Jika kuasa terputus ketika logger menulis ke microSD, fail CSV mungkin masih boleh dibuka walaupun baris terakhir tidak lengkap. Dalam keadaan lebih teruk, sistem fail FAT sendiri tidak dapat dibaca. Reka prototaip supaya ia boleh mengesahkan rekod yang masih boleh dibaca tanpa menimpa bukti kegagalan. Gunakan papan USB voltan rendah, modul microSD yang serasi dengan logik papan dan kad ujian yang tidak menyimpan data penting.
+
+## Beri setiap rekod cara untuk disemak
+
+Untuk satu fail bagi setiap sesi, tetapkan medan seperti `seq,elapsed_ms,temp_c,crc32`. Mulakan `seq` pada 1 dan naikkan satu bagi setiap sampel. Kira CRC-32/ISO-HDLC pada bait ASCII tiga medan pertama termasuk koma pemisah, tanpa koma sebelum CRC dan tanpa aksara baris baharu. Simpan CRC sebagai lapan digit heksadesimal, kemudian tamatkan rekod dengan LF. Tetapkan titik sebagai pemisah perpuluhan dalam fail. Penulis dan pembaca mesti bersetuju tentang format bait yang tepat.
+
+Pada kadar satu sampel sesaat, panggil `f_sync()` selepas setiap lima rekod lengkap jika menggunakan FatFs. Semak hasil setiap operasi tulis, termasuk bilangan bait yang ditulis, dan semak keputusan penyegerakan. Jangan tanda kumpulan sebagai berjaya jika mana-mana operasi gagal. [Dokumentasi f_sync](https://elm-chan.org/fsw/ff/doc/sync.html) menerangkan cara menolak data fail daripada cache sambil mengekalkan fail terbuka. Ini mengecilkan selang antara penyegerakan, tetapi bukan jaminan lima rekod sahaja boleh hilang. [Nota aplikasi FatFs](https://elm-chan.org/fsw/ff/doc/appnote.html#critical) turut menerangkan risiko kerosakan struktur FAT.
+
+## Semak fail lama sebelum membuka sesi baharu
+
+1. Jika kad boleh dilekapkan, buka fail sesi sebelumnya untuk bacaan sahaja. Semak pengepala, kemudian baca rekod satu demi satu. Terima hanya baris berakhir LF, dengan bilangan medan dan jenis nilai yang betul, CRC sepadan serta nombor turutan berikutnya. Hentikan imbasan pada kegagalan pertama supaya rekod selepas jurang tidak tersalah diterima sebagai sebahagian daripada turutan utuh.
+2. Catat nama fail asal, nombor rekod sah terakhir dan sebab imbasan berhenti. Jangan potong atau tambah baris pada fail lama semasa pemulihan. Buka fail dengan nama sesi baharu yang belum wujud dan mulakan urutan baharu. Semasa eksport, kenal pasti rekod melalui gabungan ID sesi dan nombor turutan.
+3. Jika kad tidak boleh dilekapkan, laporkan ralat storan dan hentikan log ke kad itu. Jangan format secara automatik. Salin fail yang boleh dibaca atau buat imej kad pada komputer sebelum mencuba pembaikan yang menulis ke media.
+
+## Contoh hipotesis: di mana urutan sah berakhir?
+
+| Keadaan selepas but semula | Pemerhatian hipotesis | Hasil yang dijangka |
+| --- | --- | --- |
+| Penulisan terhenti pada rekod 13 | Rekod 1–12 sah; rekod 13 tiada LF | Simpan 1–12 untuk eksport |
+| Baris terakhir nampak lengkap | Rekod 1–10 sah; CRC rekod 11 tidak sepadan | Berhenti pada rekod 10 |
+| Kad tidak boleh dilekapkan | Fail tidak dapat dibuka | Laporkan ralat; jangan format |
+
+Mulakan dengan salinan fail yang sengaja dipendekkan untuk menguji pembaca. Kemudian, gunakan kad ujian untuk mengulang gangguan kuasa sebelum, semasa dan selepas penyegerakan. Bandingkan hasil eksport dengan turutan yang dihantar ke terminal bersiri. Bezakan rekod yang dijadualkan, ditulis dan berjaya disegerakkan dalam [catatan eksperimen](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot). Simpan jurang secara jelas seperti dalam [panduan validasi data sensor](/blog/data-sensor-iot-timestamp-unit-validasi).
+
+## Soalan Lazim
+
+**Bolehkah CRC memulihkan sampel yang hilang?** Tidak. CRC membantu mengesan kerosakan pada rekod yang masih boleh dibaca. Ia tidak mengembalikan bait yang hilang, membaiki FAT atau menjamin kad sentiasa boleh dilekapkan.

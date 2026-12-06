@@ -11,6 +11,7 @@ type Post = {
   category: string;
   readTime: string;
   date: string;
+  diagram?: { url: string; alt: string };
 };
 
 const categoryColors: Record<string, { pill: string; bar: string }> = {
@@ -74,9 +75,9 @@ export default function BlogClient({ posts }: { posts: Post[] }) {
               <div className="w-full h-48 md:hidden overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="https://images.unsplash.com/photo-1580894894513-541e068a3e2b?w=800&q=80"
-                  alt={featured.title}
-                  className="w-full h-full object-cover"
+                  src={featured.diagram?.url ?? "https://images.unsplash.com/photo-1580894894513-541e068a3e2b?w=800&q=80"}
+                  alt={featured.diagram?.alt ?? featured.title}
+                  className={featured.diagram ? "w-full h-full bg-[#0F1C2E] object-contain" : "w-full h-full object-cover"}
                 />
               </div>
               <div className="flex-1 p-6 md:p-10 flex flex-col justify-center">
@@ -108,9 +109,9 @@ export default function BlogClient({ posts }: { posts: Post[] }) {
               <div className="hidden md:block md:w-[40%] overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="https://images.unsplash.com/photo-1580894894513-541e068a3e2b?w=800&q=80"
-                  alt={featured.title}
-                  className="w-full h-full object-cover"
+                  src={featured.diagram?.url ?? "https://images.unsplash.com/photo-1580894894513-541e068a3e2b?w=800&q=80"}
+                  alt={featured.diagram?.alt ?? featured.title}
+                  className={featured.diagram ? "w-full h-full bg-[#0F1C2E] object-contain" : "w-full h-full object-cover"}
                 />
               </div>
             </div>
@@ -148,6 +149,10 @@ export default function BlogClient({ posts }: { posts: Post[] }) {
                 className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col group hover:shadow-md transition-shadow duration-200"
               >
                 <div className={`h-1 w-full ${colors?.bar ?? "bg-[#2B7FD4]"}`} />
+                {post.diagram && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={post.diagram.url} alt="" width={720} height={360} className="h-auto w-full" loading="lazy" />
+                )}
                 <div className="p-6 flex flex-col flex-1">
                   <div className="flex items-center justify-between mb-4">
                     <span

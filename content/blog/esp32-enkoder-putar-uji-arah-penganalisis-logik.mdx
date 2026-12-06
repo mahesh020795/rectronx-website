@@ -1,0 +1,35 @@
+---
+title: "Sahkan Arah Enkoder Putar ESP32 dengan Penganalisis Logik"
+excerpt: "Rakam saluran A dan B, tafsir turutan kuadratur dan bandingkan arah fizikal tombol dengan tanda kiraan perisian tegar."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Jejak Arah Enkoder"
+diagramAlt: "Penganalisis merakam saluran A dan B semasa tombol diputar, kemudian turutan keadaan dibandingkan dengan tanda kiraan."
+diagramSteps:
+  - "Putar tombol"
+  - "Rakam A dan B"
+  - "Sahkan arah"
+---
+
+Tombol menu sepatutnya menaikkan nilai apabila diputar mengikut arah jam. Jika nilai menurun, jangan terus menukar wayar. Mula dengan merakam dua saluran enkoder. Turutan A dan B menunjukkan arah pada pin, manakala tanda kiraan dalam log menunjukkan cara perisian tegar mentafsir turutan itu. Membandingkan kedua-duanya membezakan arah yang terbalik secara konsisten daripada kiraan yang tersasar sekali-sekala.
+
+## Sediakan dua input yang boleh diperiksa
+
+Untuk enkoder mekanikal seperti PEC11R, cari terminal A, B dan sepunya pada [helaian data Bourns](https://www.bourns.com/docs/product-datasheets/pec11r.pdf). Suis tekan ialah sambungan berasingan dan tidak diperlukan untuk ujian ini. Untuk enkoder pasif tersebut, sambungkan terminal sepunya ke GND dan tarik naik A dan B ke 3.3 V pada input yang sesuai. Jika menggunakan modul siap pasang, semak dahulu perintang dan voltan tarik naik modul. Pilih input dengan [panduan pinout ESP32](/blog/panduan-pinout-esp32-projek-akhir-tahun-iot).
+
+Sambungkan dua probe penganalisis ke A dan B pada sisi ESP32 dan klip rujukan ke GND. Namakan saluran mengikut pin sebenar, bukan kedudukan probe. Mulakan rakaman pada 1 MS/s untuk putaran perlahan dan laraskan jika tepi rapat tidak dapat dibezakan. Pandang dari hadapan tombol dan tandakan sisi itu sebagai rujukan. “Ikut jam” boleh kelihatan terbalik jika pemerhati melihat dari belakang aci.
+
+## Padankan turutan dengan kiraan
+
+1. Putar satu takuk mengikut arah jam dan berhenti. Ulang beberapa kali dengan jeda yang jelas, kemudian lakukan arah lawan. Picu rakaman pada pinggir A atau tangkap kedua-dua saluran secara berterusan supaya perubahan B sebelum A tidak terlepas. Catat perubahan kiraan perisian selepas setiap takuk tanpa mencetak dari rutin sampukan.
+2. Baca pasangan bit sebagai `AB`. Contoh satu kitaran ideal ialah `00 → 10 → 11 → 01 → 00`; arah lawan memberi `00 → 01 → 11 → 10 → 00`. Ini contoh turutan, bukan penetapan bahawa A mesti mendahului B untuk semua pemasangan. Rakaman mungkin bermula pada keadaan lain. Semak juga helaian data untuk hubungan antara takuk dan denyut; satu takuk bukan semestinya empat peralihan.
+3. Tetapkan jangkaan: sepuluh takuk ikut jam mesti menaikkan nilai menu sepuluh langkah, dan sepuluh takuk lawan mesti mengembalikannya ke nilai awal. Mulakan jauh daripada had menu. Jika menggunakan pengiraan empat tepi, bandingkan kiraan mentah dan langkah menu secara berasingan. [Panduan PCNT Espressif](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/pcnt.html) menunjukkan cara tepi dan aras saluran digunakan untuk penyahkodan arah.
+
+Jika urutan bersih tetapi tanda sentiasa terbalik, balikkan pemetaan arah sekali sahaja dan ulang ujian. Jika terdapat perubahan berulang antara dua keadaan ketika satu sentuhan bertukar, semak lantunan sebelum mengubah tanda. Lompat terus daripada `00` ke `11` pula boleh menandakan tepi perantaraan terlepas atau masalah isyarat. [Latihan suis reed](/blog/kira-peristiwa-pintu-suis-reed) menerangkan mengapa perubahan elektrik tidak semestinya satu tindakan pengguna.
+
+## Soalan lazim
+
+### Adakah penapis yang lebih panjang sentiasa lebih baik?
+
+Tidak. Penapis yang membuang denyut gangguan juga boleh membuang tepi sah apabila tombol diputar pantas. Gunakan rakaman perlahan dan pantas untuk membezakan lantunan daripada peralihan sah, kemudian ulang ujian kedua-dua arah selepas mengubah penapisan.

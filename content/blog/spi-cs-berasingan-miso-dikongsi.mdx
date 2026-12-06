@@ -1,0 +1,37 @@
+---
+title: "Kongsi Bas SPI: Asingkan Chip Select dan Uji Siapa Memacu MISO"
+excerpt: "Sambungkan dua periferal SPI 3.3 V pada satu bas, semak pertindihan chip select dan uji sama ada keluaran MISO benar-benar dilepaskan."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Giliran pada bas SPI"
+diagramAlt: "Pengawal merendahkan CS untuk peranti A, membaca balasan A pada MISO, kemudian menaikkan CS A supaya MISO dilepaskan sebelum peranti lain dipilih."
+diagramSteps:
+  - "Aktifkan CS A"
+  - "Baca MISO A"
+  - "Lepaskan CS A"
+---
+
+Jika dua periferal SPI boleh dibaca secara berasingan tetapi bacaan rosak apabila kedua-duanya disambung, jangan terus menyalahkan kelajuan jam. Periksa siapa yang memacu MISO. Dalam susunan biasa, SCLK, MOSI dan MISO dikongsi, tetapi setiap periferal mendapat talian *chip select* (CS) sendiri. Apabila CS tidak aktif, periferal mesti melepaskan MISO ke keadaan impedans tinggi (Hi-Z). Jika dua keluaran cuba memacu aras yang bertentangan, data tidak boleh dipercayai dan pemacu keluaran boleh terbeban.
+
+## Pendawaian dan urutan transaksi
+
+1. Matikan kuasa. Pilih dua modul SPI empat wayar dengan logik 3.3 V dan CS aktif rendah. Semak skematik modul, bukan nama pin sahaja: `SDO` lazimnya menuju MISO dan `SDI` menerima MOSI. Satukan GND, sambungkan SCLK dan MOSI kepada kedua-duanya, kemudian sediakan `CS_A` dan `CS_B` pada GPIO berasingan. Rujuk [panduan pinout ESP32](/blog/panduan-pinout-esp32-projek-akhir-tahun-iot) untuk mengelak pin yang dikhaskan atau sensitif ketika but.
+2. Pastikan kedua-dua CS HIGH semasa melahu. Jika GPIO terapung semasa reset, gunakan pull-up ke rel logik yang sesuai jika dibenarkan oleh reka bentuk modul. Semak juga sama ada paras CS ketika kuasa mula dibekalkan menentukan mod antara muka modul.
+3. Tetapkan mod jam, kelajuan dan format bagi peranti A sebelum memilihnya. Turunkan `CS_A`, jalankan keseluruhan arahan dan bacaan, kemudian naikkan semula CS. Hormati masa persediaan, tahan dan pelepasan keluaran dalam helaian data sebelum memilih B. Jika dua tugas berkongsi bas, gunakan penguncian atau pengurusan transaksi pemacu supaya urutan ini tidak bersilang. [Panduan SPI Master Espressif](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/spi_master.html) menerangkan konfigurasi setiap peranti pada bas bersama.
+
+## Ujian yang membezakan perisian dan pendawaian
+
+Baca daftar yang nilainya diketahui daripada setiap modul secara berasingan. Ulang secara berselang-seli selepas kedua-duanya disambung. Tangkap `CS_A`, `CS_B`, SCLK dan MISO pada penganalisis logik. Jadual ini ialah **contoh hipotetikal** untuk menentukan ujian susulan.
+
+| Pemerhatian hipotetikal | Jangkaan | Semakan susulan |
+| --- | --- | --- |
+| Kedua-dua CS LOW sepanjang empat denyut jam | Hanya CS sasaran LOW | Semak pemetaan GPIO dan penguncian transaksi. Jangan ulang ujian dengan keadaan ini disengajakan. |
+| CS tidak bertindih, tetapi A pulih apabila MISO B ditanggalkan | Menyambung B tidak mengubah bacaan A | Uji keluaran MISO modul B ketika CS tidak aktif. |
+| A dan B lulus sendiri, tetapi B gagal selepas A walaupun MISO dilepaskan | B menggunakan mod dan kadar jamnya sendiri | Semak konfigurasi CPOL/CPHA dan masa minimum antara transaksi. |
+
+Untuk menyemak Hi-Z, asingkan keluaran MISO modul daripada bas, kekalkan modul berkuasa dan tidak dipilih, lalu bias pin itu secara bergilir ke GND dan 3.3 V melalui perintang 47 kΩ. Jika pin mengikut kedua-dua bias, itu petunjuk ia dilepaskan dalam keadaan ujian tersebut. Semak perintang pada modul dan masa pelepasan sebenar; ujian statik sahaja tidak membuktikan pelepasan cukup pantas. [Helaian data TI ADS131B04-Q1](https://www.ti.com/lit/ds/symlink/ads131b04-q1.pdf) menunjukkan contoh keluaran DOUT yang dinyatakan Hi-Z apabila CS HIGH.
+
+## Soalan Lazim
+
+**Boleh ikat kedua-dua CS pada pin yang sama?** Tidak untuk bacaan biasa yang memerlukan pemilihan bebas. Jika modul tidak melepaskan MISO, gunakan bas lain atau penimbal tiga keadaan yang dikawal dengan betul. Pull-up pada MISO tidak menyelesaikan pertembungan pemacu. Masukkan bacaan berselang-seli dan ujian selepas reset dalam [pelan ujian elektronik](/blog/pelan-ujian-projek-akhir-tahun-elektronik).

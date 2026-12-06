@@ -1,0 +1,41 @@
+---
+title: "Pulihkan Jam DS3231 Selepas Kuasa Terputus Tanpa Menetapkannya Semula Setiap Kali"
+excerpt: "Bezakan jam yang masih berjalan pada bateri daripada masa yang perlu disegerakkan semula, menggunakan bendera OSF dan ujian putus kuasa."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Pemulihan Jam DS3231"
+diagramAlt: "Pengawal membaca jam dan bendera OSF, mengesahkan atau menyegerakkan masa jika perlu, kemudian mengeluarkan cap masa yang sah."
+diagramSteps:
+  - "Baca RTC dan OSF"
+  - "Sahkan masa"
+  - "Terbitkan cap masa"
+---
+
+Selepas bekalan USB dipasang semula, ESP32 bermula dari awal tetapi DS3231 mungkin masih menyimpan masa yang betul. Menulis masa kompilasi pada setiap permulaan boleh mengundurkan jam yang sebenarnya sihat. Untuk logger makmal, asingkan tiga keadaan: RTC tidak dapat dibaca, masa RTC tidak boleh dipercayai, dan masa RTC yang boleh digunakan. Ketiga-tiganya memerlukan tindakan yang berbeza.
+
+## Semak bekalan sandaran sebelum menyemak kod
+
+Gunakan modul yang serasi dengan bekalan dan logik 3.3 V. Sambungkan SDA, SCL dan GND, dan pastikan perintang tarik naik I2C pada modul tidak menarik talian ke 5 V. Dengan VCC disambung, semak respons pada alamat I2C 0x68. Jika tiada respons, semak pin, voltan dan [sambungan bumi bersama](/blog/common-ground-esp32-sensor-relay-motor) dahulu. Masalah komunikasi tidak memberitahu anda sama ada jam berhenti.
+
+Semak litar pemegang bateri modul sebelum memilih sel. Ada papan yang mempunyai litar pengecasan; jangan pasang sel primer CR2032 pada papan yang akan mengecasnya. Gunakan modul tanpa pengecas jika reka bentuknya memang untuk sel primer. Bateri sandaran membekalkan kuasa kepada RTC, bukan kepada ESP32 atau logger. [Helaian data DS3231](https://www.analog.com/media/en/technical-documentation/data-sheets/ds3231.pdf) menerangkan pertukaran bekalan, fungsi EOSC dan bendera berhenti pengayun (OSF).
+
+## Buat keputusan ketika papan hidup semula
+
+1. Selepas I2C berjaya, baca daftar status 0x0F dan masa. OSF ialah bit 7. Jika OSF kosong dan tarikh munasabah, contohnya tidak mendahului tarikh pemasangan projek, kekalkan masa RTC. Baca semula selepas dua saat untuk memastikan jam bergerak. Semakan ini tidak mengesahkan ketepatan mutlak atau zon waktu.
+2. Jika OSF bernilai 1, tarikh tidak munasabah atau jam tidak bergerak, tandakan masa belum sah. Semak bahawa EOSC bernilai 0 supaya pengayun terus berjalan pada bekalan bateri. Dapatkan masa daripada sumber rujukan, misalnya komputer yang telah disegerakkan. Simpan masa UTC pada RTC dan tukar ke waktu Malaysia (UTC+8) ketika memaparkan, supaya penukaran tidak dibuat dua kali.
+3. Tetapkan masa, baca semula dan pastikan ia bergerak serta sepadan dengan sumber dalam toleransi yang anda tetapkan. Jika mengurus daftar sendiri, kosongkan OSF selepas pengesahan tanpa mengubah bit status lain secara sengaja. Dalam [kod sumber Adafruit RTClib](https://github.com/adafruit/RTClib/blob/master/src/RTC_DS3231.cpp), `lostPower()` membaca OSF dan `adjust()` turut mengosongkannya; kekalkan status aplikasi sebagai belum sah sehingga semakan bacaan semula lulus. Sementara menunggu sumber masa, simpan nombor turutan dan masa sejak papan dihidupkan, bukan cap masa rekaan.
+
+## Contoh hipotesis: ujian dua jenis kehilangan kuasa
+
+| Senario | Pemerhatian hipotesis | Tindakan yang dijangka |
+| --- | --- | --- |
+| VCC diputus 120 saat, bateri berfungsi | Dari 09:00:00 ke 09:02:01, OSF = 0 | Kekalkan masa; beza 1 saat termasuk masa but |
+| VCC dan bateri diputus cukup lama sebelum disambung semula | OSF = 1, tarikh masih kelihatan munasabah | Tahan cap masa; segerakkan semula |
+| SDA tidak tersambung semasa mula hidup | Tiada respons pada 0x68 | Betulkan komunikasi; jangan anggap bateri gagal |
+
+Untuk ujian pertama, ukur masa berlalu hingga bacaan pertama sebenar dan pastikan sambungan lain tidak membekalkan kuasa kepada modul ketika VCC sepatutnya terputus. Untuk menyimpan rekod semasa masa belum sah, rujuk [panduan cap masa dan data hilang](/blog/data-sensor-iot-timestamp-unit-validasi).
+
+## Soalan Lazim
+
+**OSF = 1 bermaksud bateri pasti habis?** Tidak. Ia menandakan pengayun sedang atau pernah berhenti, termasuk ketika penggunaan pertama atau apabila pengayun dilumpuhkan semasa operasi sandaran. Periksa bateri dan konfigurasinya sebelum membuat kesimpulan.

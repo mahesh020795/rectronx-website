@@ -1,0 +1,35 @@
+---
+title: "ESP32 untuk Demo Tanpa Internet: BLE ke Telefon atau Dashboard Wi-Fi Setempat?"
+excerpt: "Bandingkan notifikasi BLE dengan halaman web pada SoftAP menggunakan data yang sama, kemudian uji sambungan semula tanpa penghala atau data mudah alih."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Dua Laluan Demo ESP32"
+diagramAlt: "ESP32 menjana bacaan yang sama untuk laluan BLE atau Wi-Fi setempat sebelum telefon menerima dan memaparkan nilai terkini."
+diagramSteps:
+  - "Jana bacaan"
+  - "Pilih laluan"
+  - "Papar pada telefon"
+---
+
+Demo suhu tidak semestinya gagal apabila dewan tiada internet. ESP32 boleh menghantar bacaan terus ke aplikasi telefon melalui Bluetooth Low Energy (BLE), atau menyediakan rangkaian Wi-Fi sendiri untuk dashboard dalam pelayar. Pilihan terbaik bergantung pada apa yang panel perlu lihat dan langkah yang perlu mereka lalui sebelum bacaan pertama muncul. Kedua-dua pilihan masih memerlukan sambungan radio; yang dibuang ialah kebergantungan pada penghala dewan dan pelayan awan.
+
+## Pilih berdasarkan cara panel melihat data
+
+**BLE sesuai untuk satu telefon yang sudah disediakan.** Jadikan ESP32 pelayan GATT dan telefon klien. Telefon mengimbas nama peranti, menyambung, memilih ciri yang betul dan melanggan notifikasi. [Contoh BLE Espressif](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/ble.html) menunjukkan cara memulakan pengiklanan dan menghantar notifikasi. Pasang aplikasi klien lebih awal, beri kebenaran yang diperlukan dan uji bahawa aplikasi boleh dibuka tanpa akaun atau rangkaian. Paparan nilai mentah sudah cukup jika tujuan demo ialah menunjukkan aliran data.
+
+**Wi-Fi setempat sesuai apabila bentuk paparan penting.** Mulakan titik capaian berpassword dengan `WiFi.softAP()` dan cetak alamat daripada `WiFi.softAPIP()` pada terminal bersiri. Telefon menyertai rangkaian itu dan membuka alamat ESP32 dalam pelayar. Seperti diterangkan dalam [rujukan Wi-Fi Espressif](https://docs.espressif.com/projects/arduino-esp32/en/latest/libraries/wifi.html), papan boleh menjalankan pelayan HTTP sendiri dalam mod AP. Simpan HTML dan skrip pada papan; graf yang mengambil pustaka daripada CDN masih bergantung pada internet. Untuk pilihan paparan selepas sambungan tersedia, rujuk [panduan dashboard IoT untuk PAT](/blog/dashboard-iot-pat-firebase-blynk-web-app).
+
+## Uji kedua-dua laluan pada meja yang sama
+
+1. Gunakan dua versi perisian tegar pada papan yang menyokong kedua-dua radio. Setiap saat, jana nombor turutan dan nilai suhu tiruan yang berubah secara berulang. Kekalkan format dan kadar yang sama supaya perbandingan tidak dipengaruhi sensor atau kod pemprosesan tambahan.
+2. Matikan data mudah alih, putuskan sambungan telefon daripada Wi-Fi dewan dan kosongkan cache untuk halaman ujian. Hidupkan hanya radio telefon yang diperlukan. Untuk BLE, mula dari skrin imbasan; untuk SoftAP, mula dari senarai rangkaian. Ukur masa sehingga nombor turutan pertama kelihatan. Jika telefon memberi amaran bahawa SoftAP tiada internet, pilih untuk kekal pada rangkaian itu.
+3. Selepas sepuluh kemas kini, matikan radio telefon selama lima saat dan hidupkan semula. Catat tindakan yang diperlukan untuk pulih: menyambung dan melanggan semula bagi BLE, atau menyertai semula rangkaian dan memuat semula halaman bagi Wi-Fi. Semak bahawa nombor turutan kembali bergerak, bukan sekadar nilai terakhir masih kelihatan.
+
+Tetapkan kriteria sebelum mencuba, misalnya bacaan pertama muncul dalam 30 saat pada tiga percubaan bagi setiap laluan. Rekod masa dan bilangan tindakan secara berasingan. Pamerkan status seperti “data terakhir diterima” supaya kegagalan sambungan tidak menyamar sebagai suhu yang stabil. Masukkan ujian ini dalam [checklist ujian IoT sebelum viva](/blog/checklist-uji-projek-iot-sebelum-viva) dan ulang pada telefon pembentangan sebenar.
+
+## Soalan lazim
+
+### Perlu sediakan kedua-dua mod pada hari demo?
+
+Tidak. Pilih satu laluan utama berdasarkan langkah yang paling mudah diulang pada telefon pembentangan. Jika anda membawa laluan kedua, latih pertukaran mod dan sediakan arahan sambungan ringkas supaya masa demo tidak habis untuk mencari tetapan.

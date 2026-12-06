@@ -1,0 +1,35 @@
+---
+title: "Ukur PWM dan Tach Kipas Empat Wayar: Arahan Bukan RPM"
+excerpt: "Ukur kitar tugas pada input kipas, kira RPM daripada denyut tach dan asingkan masalah arahan daripada masalah bacaan kelajuan."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "PWM Masuk, Tach Keluar"
+diagramAlt: "Arahan PWM masuk ke kipas empat wayar, denyut tach keluar dan bilangan denyut digunakan untuk mengira RPM."
+diagramSteps:
+  - "Ukur arahan PWM"
+  - "Kira denyut tach"
+  - "Tukar kepada RPM"
+---
+
+Apabila dashboard menunjukkan kipas pada 60%, angka itu biasanya arahan, bukan ukuran kelajuan. Kipas empat wayar mempunyai dua laluan isyarat yang berbeza. PWM masuk ke kipas dan menyatakan kitar tugas yang diminta. Isyarat takometer, atau tach, keluar daripada kipas dan menghasilkan denyut apabila rotor berpusing. Mengukur kedua-duanya membolehkan anda tahu sama ada arahan benar-benar sampai dan sama ada kelajuan yang dipaparkan munasabah.
+
+## Kenal pasti wayar sebelum menghidupkan kipas
+
+Semak pin bekalan, GND, PWM dan tach dalam helaian spesifikasi model sebenar. Jangan bergantung pada warna wayar. Bekalkan kipas daripada sumber pada voltan kadarnya, bukan pin ESP32, dan gunakan rujukan GND yang sama untuk litar serta alat ukur. [Panduan common ground](/blog/common-ground-esp32-sensor-relay-motor) menerangkan mengapa bacaan logik memerlukan rujukan bersama.
+
+[Nota teknikal Noctua](https://cdn.noctua.at/preview/media/Noctua_PWM_specifications_white_paper.pdf#page=8) menerangkan bahawa input PWM boleh ditarik naik secara dalaman dan litar pemacu perlu memberikan bentuk gelombang yang sesuai. Jangan andaikan jalur PWM atau tach selamat disambung terus ke GPIO atau alat analisis. Semak paras logik kedua-dua jalur dan gunakan antara muka yang serasi. Untuk keluaran tach jenis pengumpul terbuka, pilih perintang tarik naik ke paras yang selamat untuk penerima dan dibenarkan oleh spesifikasi. Buat sambungan semasa bekalan dimatikan dan jauhkan probe daripada bilah.
+
+## Latihan meja: bandingkan dua saluran
+
+1. Pada kipas seperti [Noctua NF-A12x25 PWM](https://cdn.noctua.at/media/72046e88/Noctua%20NF-A12x25%20PWM%20Specification.pdf?download=true#page=5), tetapkan arahan 40%, 60% dan 80% pada frekuensi sasaran 25 kHz. Sambungkan osiloskop pada input PWM di penyambung kipas. Ukur tempoh `T` dan masa tinggi `TH`; kira frekuensi sebagai `1/T` dan kitar tugas sebagai `100 * TH/T`. Sebagai contoh kiraan, 24 µs tinggi daripada tempoh 40 µs bersamaan 60% pada 25 kHz.
+2. Pada saluran kedua, kira hanya pinggir menaik tach selepas kelajuan stabil. Model contoh memberi dua denyut setiap putaran, jadi `RPM = 60 * denyut / (2 * saat)`. Jika terdapat 44 pinggir dalam satu saat, anggarannya ialah 1,320 RPM. Jangan campur pinggir menaik dan menurun dengan formula yang sama; hasilnya akan berganda.
+3. Catat arahan, kitar tugas terukur, frekuensi, tempoh kiraan dan RPM dalam lajur berasingan. Ulang tiga kali pada setiap tetapan. Jadikan toleransi model sebagai rujukan, bukan andaian bahawa kenaikan 20 mata peratus mesti menghasilkan kenaikan RPM yang tetap. Simpan tangkapan kedua-dua saluran bersama jadual dalam [checklist penyelesaian masalah elektronik](/blog/checklist-troubleshooting-projek-elektronik-sebelum-demo).
+
+Jika PWM terukur salah, semak penjana isyarat dan sama ada antara muka menyongsangkan kitar tugas. Jika PWM betul tetapi RPM tidak munasabah, semak bilangan denyut setiap putaran, sambungan tach dan panjang tetingkap. Tetingkap satu saat dengan dua denyut setiap putaran berubah sebanyak 30 RPM bagi setiap satu kiraan; panjangkan tetingkap jika anda perlukan resolusi lebih halus.
+
+## Soalan lazim
+
+### Adakah tiada denyut bermakna kipas tersekat?
+
+Tidak semestinya. Kipas mungkin diarahkan berhenti, wayar tach mungkin longgar atau tetingkap terlalu pendek pada kelajuan rendah. Semak keadaan kipas dan bentuk gelombang sebelum melabelkannya sebagai tersekat. Dalam log, bezakan “tiada denyut dikesan” daripada punca yang sudah disahkan.

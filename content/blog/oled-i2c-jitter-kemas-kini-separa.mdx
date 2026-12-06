@@ -1,0 +1,35 @@
+---
+title: "Kurangkan Jitter OLED I2C dengan Kemas Kini Paparan Separa"
+excerpt: "Ukur masa pindahan OLED dan sela sampel sebelum mengehadkan kemas kini SSD1306 kepada jubin yang benar-benar berubah."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Jejak Jitter OLED"
+diagramAlt: "Pindahan skrin penuh diukur dahulu, kawasan nombor yang berubah dihantar dan sela sampel dibandingkan semula."
+diagramSteps:
+  - "Ukur skrin penuh"
+  - "Hantar jubin"
+  - "Banding sela"
+---
+
+Jika ESP32 membaca input setiap 20 ms tetapi sesetengah sela tiba-tiba lebih panjang, semak bila OLED dikemas kini. Dalam gelung yang sama, penghantaran paparan boleh menahan bacaan seterusnya walaupun kod tidak menggunakan `delay()`. Untuk OLED monokrom 128 × 64, satu bingkai mengandungi 1,024 bait piksel. Pada I2C 100 kHz, kiraan sembilan denyut jam bagi setiap bait termasuk bit pengakuan memberi kira-kira 92 ms untuk piksel sahaja. Alamat, arahan dan sela antara transaksi menambah masa. Angka ini ialah anggaran, bukan ukuran modul anda.
+
+## Hantar hanya kawasan yang berubah
+
+Contoh ini menggunakan SSD1306 dengan U8g2, orientasi `U8G2_R0` dan pembina penimbal penuh yang mengandungi `_F_`. Lukis tajuk, bingkai dan nombor pertama, kemudian hantar semuanya dengan `sendBuffer()`. Selepas itu, simpan nilai terakhir yang dipaparkan. Jika teks baharu sama, jangan hantar apa-apa. Jika berubah, padam kawasan nombor dalam penimbal, lukis teks baharu dan hantar hanya kawasan itu. Uji perubahan daripada `100` kepada `99` supaya digit lama tidak tertinggal.
+
+[Rujukan U8g2](https://github.com/olikraus/u8g2/wiki/u8g2reference#updatedisplayarea) menerangkan bahawa `updateDisplayArea()` menggunakan jubin 8 × 8 piksel. Untuk kotak 32 × 16 piksel bermula pada koordinat `(16, 24)`, gunakan `updateDisplayArea(2, 3, 4, 2)`. Pastikan glif muat sepenuhnya termasuk bahagian di bawah garis dasar teks. Kawasan itu membawa 64 bait piksel, tidak termasuk arahan. Jangan kosongkan seluruh penimbal jika kandungan statik perlu dikekalkan untuk penghantaran penuh kemudian.
+
+## Bandingkan tiga larian
+
+1. Jadualkan bacaan tiruan setiap 20 ms dan ubah nombor paparan setiap 200 ms. Cuba 30 saat dengan paparan tidak dikemas kini, 30 saat dengan `sendBuffer()` setiap perubahan, kemudian 30 saat dengan pindahan separa. Kekalkan kadar I2C dan beban lain yang sama supaya kesan saiz pindahan boleh dibandingkan.
+2. Rekod masa sebenar bacaan dan tempoh panggilan paparan menggunakan beza `micros()`. Simpan ringkasan maksimum dan bilangan sela melebihi had, misalnya 25 ms. Cetak ringkasan selepas larian agar percetakan bersiri tidak menambah gangguan pada masa bacaan. Dengan penganalisis logik, tandakan permulaan sampel menggunakan GPIO dan bandingkan kedudukannya dengan aktiviti SCL. Rujuk [panduan pinout ESP32](/blog/panduan-pinout-esp32-projek-akhir-tahun-iot) sebelum memilih pin penanda.
+3. Semak sama ada perubahan masa seiring dengan pindahan OLED dan sama ada kandungan di luar kotak kekal. Jika kemas kini separa masih melambatkan bacaan, kurangkan kadar paparan atau asingkan kerja paparan daripada tugas yang sensitif kepada masa. Jangan menganggap penambahbaikan purata membuktikan semua sela menepati had.
+
+[Dokumentasi I2C Espressif](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/i2c.html) menerangkan tetapan kadar bas. Jika mahu mencuba kadar lebih tinggi, jadikannya ujian berasingan dan semak keserasian setiap peranti serta [rintangan tarik naik bas I2C](/blog/i2c-kira-pull-up-selari).
+
+## Soalan lazim
+
+### Adakah mengehadkan lukisan sahaja memendekkan pindahan?
+
+Tidak semestinya. Mengehadkan kawasan lukisan mengurangkan kerja dalam penimbal, tetapi `sendBuffer()` masih boleh menghantar seluruh bingkai dalam mod penimbal penuh. Ukur tempoh bas dan gunakan fungsi pindahan kawasan untuk mengurangkan bait yang benar-benar dihantar.

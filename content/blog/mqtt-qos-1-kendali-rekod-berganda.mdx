@@ -1,0 +1,37 @@
+---
+title: "MQTT QoS 1: Kendali Mesej Pendua Tanpa Menggandakan Rekod"
+excerpt: "Gunakan ID ukuran yang kekal, kekangan unik pangkalan data dan ujian hantaran semula supaya rekod serta purata tidak berganda."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Tapis Pendua MQTT QoS 1"
+diagramAlt: "Penerima membaca ID ukuran daripada mesej QoS 1, menyemak kekangan unik pangkalan data, lalu menyimpan hanya ukuran yang belum direkod."
+diagramSteps:
+  - "Baca ID ukuran"
+  - "Semak kunci unik"
+  - "Simpan rekod unik"
+---
+
+Satu ukuran suhu masuk dua kali ke pangkalan data selepas sambungan terputus. Graf mungkin masih kelihatan normal kerana dua titik bertindih, tetapi kiraan sampel dan purata sudah berubah. Untuk prototaip ESP32 berkuasa USB, tangani masalah ini di tempat rekod disimpan. Matlamatnya ialah mesej yang sama boleh diproses semula tanpa mengubah hasil, iaitu sifat yang dipanggil idempoten.
+
+## Pilih identiti yang tahan hantaran semula
+
+[Spesifikasi MQTT 5.0 OASIS](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html), seksyen 4.3.2, menerangkan bahawa QoS 1 memberikan penghantaran sekurang-kurangnya sekali pada sambungan MQTT. `PUBACK` daripada broker bukan bukti bahawa pelanggan analitik sudah menyimpan data. `Packet Identifier` pula boleh digunakan semula selepas pengakuan diterima. Bendera `DUP` menerangkan penghantaran semula paket, bukan identiti ukuran dalam pangkalan data. Aplikasi yang menerbitkan semula muatan sama sebagai mesej baharu masih boleh menghasilkan pendua walaupun `DUP=0`.
+
+1. **Beri ID ketika menyampel.** Untuk setiap ukuran, cipta `sample_id` dan simpan sekali bersama `device_id`, masa ukuran dan nilai. Gabungan ID sesi but yang dijana secara unik dengan nombor turutan boleh digunakan jika nombor turutan bermula semula pada setiap but. Ketika mencuba penghantaran semula, baca ID yang telah disimpan; jangan jana semula.
+2. **Jadikan pangkalan data penentu.** Tetapkan `device_id` dan `sample_id` sebagai medan wajib dengan kekangan `UNIQUE(device_id, sample_id)`. Contohnya, dalam SQLite, gunakan `ON CONFLICT(device_id, sample_id) DO NOTHING` pada arahan sisipan, seperti dalam [dokumentasi UPSERT SQLite](https://www.sqlite.org/lang_upsert.html). Kekangan ini menutup ruang perlumbaan apabila dua pekerja menerima ID sama hampir serentak; semakan `SELECT` berasingan sebelum sisipan tidak mencukupi.
+3. **Kira hanya rekod baharu.** Untuk demo, baca purata terus daripada jadual ukuran. Jika menyelenggara jadual ringkasan, kemas kini kiraan dan jumlah dalam transaksi yang sama, hanya selepas sisipan menghasilkan baris baharu. Simpan kaunter percubaan masuk dan kaunter pendua secara berasingan daripada kiraan ukuran.
+
+## Bezakan pendua daripada ukuran yang kebetulan sama
+
+**Contoh hipotetikal:** hantar A = 24 °C dan B = 30 °C, kemudian hantar B sekali lagi dengan ID yang sama. Tanpa tapisan, purata menjadi `(24 + 30 + 30) / 3 = 28 °C`. Hasil yang dikehendaki ialah dua rekod dan purata 27 °C. Seterusnya hantar C = 30 °C dengan ID baharu; kali ini tiga rekod dan purata 28 °C memang betul. Menggunakan nilai suhu sebagai kunci akan tersilap membuang C.
+
+Jalankan urutan itu pada topik ujian dan semak kiraan baris terus dalam pangkalan data. Ulang dengan dua penghantaran B serentak, kemudian ulang selepas memulakan semula proses penerima. Kaunter pendua boleh bertambah, tetapi baris B mesti kekal satu. Untuk menyusun bukti, padankan ID mesej masuk dengan baris tersimpan seperti dalam [panduan merekod eksperimen IoT](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot).
+
+## Perangkap dan had
+
+Jika ID sama datang dengan nilai berbeza, log konflik kandungan dan kekalkan rekod asal untuk siasatan. Ini mungkin menandakan pepijat penjana ID, bukan penghantaran semula biasa. Jika baris lama dipadam, ID lama boleh diterima semula kecuali sistem turut menyimpan daftar ID yang telah dilihat sepanjang tempoh hantaran semula.
+
+### Soalan lazim: Perlukah saya beralih kepada QoS 2?
+
+Tidak semata-mata untuk melindungi jadual. QoS 2 menangani penghantaran protokol, tetapi penerbit masih boleh menghantar dua mesej aplikasi untuk ukuran sama. Kekalkan kunci unik dan pilih tahap penghantaran berdasarkan [keperluan komunikasi projek](/blog/mqtt-vs-http-untuk-projek-iot-pat).

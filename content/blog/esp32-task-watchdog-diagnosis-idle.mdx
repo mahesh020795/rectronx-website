@@ -1,0 +1,41 @@
+---
+title: "Task Watchdog ESP32: Jejak Tugas yang Menghalang Idle"
+excerpt: "Baca log TWDT, kesan gelung menunggu yang memonopoli CPU dan sahkan pembaikan tanpa menyahaktifkan watchdog."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Jejak Punca Task Watchdog"
+diagramAlt: "Log watchdog mengenal pasti tugas idle yang terlepas giliran, kemudian kod pada teras itu diperiksa dan diuji semula."
+diagramSteps:
+  - "Baca log TWDT"
+  - "Jejak tugas aktif"
+  - "Uji semula"
+---
+
+Nod ESP32 yang membaca sensor DC voltan rendah berhenti menghantar data apabila rangkaian terputus. Pada konsol muncul `Task watchdog got triggered` berserta nama `IDLE0`. Nama itu tidak bermakna tugas idle rosak. Jika ia disenaraikan sebagai tugas yang gagal menyegarkan watchdog, soalan pertama ialah: tugas manakah yang menguasai CPU 0 sehingga idle tidak mendapat giliran?
+
+[Panduan watchdog ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/wdts.html) membezakan Task Watchdog Timer (TWDT) daripada Interrupt Watchdog Timer (IWDT). Mesej `Interrupt wdt timeout on CPU0` lebih menjurus kepada gangguan yang tersekat, misalnya kerana bahagian kritikal terlalu panjang. Mesej brownout pula memerlukan pemeriksaan bekalan; gunakan [panduan kapasitor decoupling ESP32](/blog/kapasitor-decoupling-kurangkan-reset-esp32) untuk laluan diagnosis itu. Jangan anggap setiap but semula sebagai kegagalan TWDT, atau setiap amaran TWDT pasti menyebabkan but semula.
+
+## Cari kerja yang tidak memberi laluan
+
+1. Rakam log siri penuh melalui `idf.py monitor` bersama binaan yang menghasilkan log tersebut. Catat tugas yang tidak menyegarkan watchdog, tugas yang sedang berjalan pada teras berkenaan dan surihan tindanan. Tugas aktif pada saat amaran ialah petunjuk, bukan bukti tunggal. Jika tugas aplikasi yang didaftarkan sendiri disenaraikan, semak juga bila kali terakhir ia melaporkan kemajuan.
+2. Ulang dalam keadaan terkawal: putuskan akses ke penghala ujian projek, tetapi kekalkan sensor dan bekalan yang sama. Tambah log ringkas ketika masuk dan keluar daripada fasa sambung semula. Ukur tempoh dengan `esp_timer_get_time()`. Elakkan mencetak setiap pusingan gelung kerana log itu sendiri mengubah pemasaan. Untuk membezakan isu sambungan daripada isu penjadualan, rujuk [panduan ESP32 apabila Wi-Fi terputus](/blog/esp32-wifi-disconnect-fyp-demo-fix).
+3. Gantikan gelung semak berterusan dengan tugas rangkaian yang menunggu notifikasi atau baris gilir dengan had masa. Biarkan tugas sensor berjalan mengikut kadarnya sendiri. Selepas tamat masa, tunggu seketika sebelum mencuba lagi. Pecahkan kerja CPU yang panjang kepada kelompok kecil dengan sela sekatan yang memberi peluang kepada idle. Panggilan `taskYIELD()` sahaja tidak menjamin idle berkeutamaan rendah akan dipilih jika tugas berkeutamaan tinggi masih sedia berjalan.
+
+## Ujian hipotetikal: rangkaian hilang selama 30 saat
+
+Andaikan TWDT ditetapkan kepada 5 saat dan sensor sepatutnya disampel pada kadar 1 Hz. Kekalkan tetapan watchdog semasa membandingkan binaan.
+
+| Keadaan | Jangkaan | Contoh pemerhatian hipotetikal |
+|---|---|---|
+| Penghala tersedia | Sampel sekali sesaat | Tiada amaran; sela 0.99 hingga 1.01 s |
+| Penghala terputus, gelung lama menyemak setiap masa | Fasa sambung semula sepatutnya tidak menghalang sensor | Amaran IDLE0 sekitar 5 s; sela sampel melebihi 5 s |
+| Penghala terputus, tugas menunggu notifikasi | Sela sampel 0.9 hingga 1.1 s; tiada amaran | Sela 0.99 hingga 1.02 s; penghantaran bersambung semula selepas penghala pulih |
+
+Semak juga panjang baris gilir ketika luar talian. Watchdog yang senyap tidak bermakna data tidak tercicir: tetapkan bilangan sampel maksimum yang disimpan dan logkan sebarang sampel yang dibuang.
+
+## Soalan lazim
+
+### Perlukah tambah masa TWDT atau menyegarkannya dalam gelung?
+
+Hanya ubah had masa untuk operasi panjang yang telah dikenal pasti dan mempunyai tempoh munasabah. Menyegarkan watchdog dalam gelung tanpa kemajuan menyembunyikan masalah, dan tidak menggantikan giliran idle yang turut dipantau. Buat pengesahan akhir melalui konsol siri tanpa OpenOCD; penggunaan titik henti JTAG boleh menyahaktifkan watchdog dan menghasilkan keputusan yang mengelirukan.

@@ -1,0 +1,43 @@
+---
+title: "Kira Bukaan Pintu dengan Suis Reed: Satu Bukaan, Satu Kiraan"
+excerpt: "Gunakan sensor magnet, penapis lantunan dan perubahan keadaan yang disahkan supaya pintu yang bergetar tidak menghasilkan kiraan berganda."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Kiraan Bukaan Pintu"
+diagramAlt: "Suis reed membekalkan keadaan mentah, penapis mengesahkan keadaan stabil, kemudian pembilang menambah satu bagi transisi daripada tutup kepada buka."
+diagramSteps:
+  - "Baca suis reed"
+  - "Sahkan kestabilan"
+  - "Kira bukaan"
+---
+
+Kiraan pintu bukan kiraan berapa kali GPIO dibaca HIGH. Pintu yang terbuka selama seminit masih satu bukaan, sementara satu gerakan di ambang magnet boleh menghasilkan beberapa perubahan aras. Untuk pembilang pada model pintu voltan rendah, takrifkan peristiwa sebagai **peralihan daripada tutup stabil kepada buka stabil**. Penutupan mengembalikan pembilang kepada keadaan sedia untuk bukaan seterusnya tanpa menambah jumlah.
+
+## Pasang magnet dan tentukan aras
+
+Pasang suis reed jenis lazimnya terbuka pada bingkai dan magnet pada bahagian bergerak. Sambungkan satu terminal suis ke GND dan satu lagi ke pin input ESP32. Untuk wayar pendek, pasang perintang tarik naik 10 kΩ daripada input ke 3.3 V. Apabila pintu ditutup dan magnet cukup hampir, sesentuh tertutup lalu input menjadi LOW. Apabila magnet menjauh, sesentuh terbuka dan input menjadi HIGH. [Panduan input terapung](/blog/pull-up-pull-down-floating-input-elektronik) menerangkan mengapa suis terbuka masih memerlukan aras lalai.
+
+Sebelum menulis logik kiraan, papar aras mentah melalui port bersiri. Buka pintu perlahan-lahan dan tandakan kedudukan apabila aras bertukar; ulang ketika menutup. Laraskan kedudukan magnet supaya pintu yang tertutup masih dibaca LOW apabila digoyang sedikit. Jarak dalam [helaian data Littelfuse 59165](https://www.littelfuse.com/assetdocs/littelfuse_reed_switch_59165_datasheet.pdf?assetguid=5790fb05-694c-43c9-a75c-7a9f3464843b#page=2) ialah untuk gabungan sensor dan magnet ujian tertentu. Ia bukan jarak pemasangan universal, terutama jika orientasi atau bahan bingkai berbeza.
+
+## Sahkan keadaan sebelum mengira
+
+1. Baca input setiap 5 ms tanpa menyekat tugas lain. Apabila aras mentah bertukar, simpan aras itu sebagai calon dan catat masa. Mulakan semula tempoh menunggu setiap kali calon bertukar. Contoh [Debounce rasmi Arduino](https://github.com/arduino/arduino-examples/blob/main/examples/02.Digital/Debounce/Debounce.ino) menggunakan prinsip menunggu bacaan stabil.
+2. Terima calon selepas ia kekal sama sekurang-kurangnya 30 ms. Semasa mula hidup, gunakan calon stabil pertama sebagai keadaan awal dan jangan tambah pembilang, walaupun pintu sudah terbuka.
+3. Selepas itu, bandingkan setiap keadaan stabil baharu dengan keadaan stabil sebelumnya. Tambah satu hanya untuk LOW ke HIGH; HIGH ke LOW hanya mengemas kini keadaan. Log masa berlalu dan jumlah pada setiap bukaan yang diterima. Pastikan kerja lain seperti penghantaran data tidak menghalang bacaan input selama ratusan milisaat.
+
+## Contoh hipotesis: buka perlahan dan goyang
+
+| Senario | Pemerhatian hipotesis | Perubahan kiraan dijangka |
+| --- | --- | --- |
+| Hidupkan papan dengan pintu terbuka | HIGH stabil sebagai keadaan awal | 0 |
+| Tutup pintu selepas itu | LOW stabil selama 100 ms | 0 |
+| Buka dengan sedikit lantunan | Calon HIGH pada 100 ms, LOW pada 105 ms, HIGH semula pada 110 ms dan kekal | +1 pada 140 ms |
+| Biarkan pintu terbuka 10 saat | HIGH tidak berubah | 0 tambahan |
+| Selepas ditutup, goyang sekejap | HIGH 15 ms, kemudian LOW semula | 0 |
+
+Untuk menguji tetapan tersebut, bandingkan 20 bukaan manual dengan 20 peristiwa dalam log, kemudian ulang dengan bukaan lebih cepat dan pintu yang digoyang ketika tertutup. Gunakan [senarai semak ujian projek IoT](/blog/checklist-uji-projek-iot-sebelum-viva) untuk merekod syarat lulus. Ambang 30 ms boleh menapis bukaan sebenar yang terlalu singkat; ia juga tidak membetulkan kedudukan magnet yang menyebabkan HIGH dan LOW bertahan lama secara bergilir.
+
+## Soalan Lazim
+
+**Bolehkah satu suis mengira orang yang lalu?** Tidak. Ia hanya mengira perubahan kedudukan pintu. Satu bukaan boleh melibatkan beberapa orang atau tiada sesiapa. Wayar yang putus juga kelihatan seperti pintu terbuka dalam litar ringkas ini.

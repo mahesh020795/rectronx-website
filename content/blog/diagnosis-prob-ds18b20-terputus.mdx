@@ -1,0 +1,39 @@
+---
+title: "Prob DS18B20 Terputus? Bezakan Tiada Respons, Ralat CRC dan Bacaan 85°C"
+excerpt: "Asingkan masalah sambungan 1-Wire daripada ralat data dan penukaran suhu sebelum membenarkan bacaan DS18B20 masuk ke dalam log."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Diagnosis Prob DS18B20"
+diagramAlt: "Aliran daripada semakan respons pada bas 1-Wire kepada pengesahan identiti dan CRC, kemudian penerimaan suhu selepas penukaran baharu."
+diagramSteps:
+  - "Semak respons"
+  - "Sahkan ROM dan CRC"
+  - "Terima suhu baharu"
+---
+
+Apabila prob DS18B20 tercabut, paparan suhu tidak sepatutnya turun mendadak atau terus menunjukkan bacaan lama seolah-olah semuanya normal. Untuk logger suhu di meja makmal, simpan suhu dan status prob sebagai dua medan berasingan. Mulakan dengan satu prob berwayar pendek. Dengan susunan ini, anda boleh mengasingkan masalah sambungan daripada masalah penukaran suhu sebelum menambah prob lain.
+
+## Semak sambungan dan respons prob
+
+1. Matikan kuasa papan sebelum menyemak pin. Untuk prototaip ESP32, gunakan sambungan tiga wayar: VDD ke 3.3 V, GND ke bumi bersama dan DQ ke GPIO yang boleh menjadi input dan output. Letakkan perintang tarik naik 4.7 kΩ antara DQ dan 3.3 V sebagai titik mula. Semak pinout pembekal prob; warna wayar bukan piawai. Rujuk [panduan multimeter](/blog/guna-multimeter-troubleshooting-projek-elektronik-fyp) untuk membezakan ujian kesinambungan tanpa kuasa daripada ukuran voltan dengan kuasa.
+2. Hidupkan papan dan semak bahawa DQ hampir 3.3 V ketika melahu. Aras ini hanya menunjukkan bahawa talian telah ditarik naik; prob yang tercabut juga boleh memberikan bacaan yang sama. Jalankan reset 1-Wire dan cari denyut kehadiran. Jika DQ kekal rendah, asingkan kabel dan periksa litar pintas. Jika DQ tinggi semasa melahu tetapi tiada denyut selepas reset, semak VDD pada sisi prob, GND dan kesinambungan DQ. Multimeter tidak boleh mengesahkan denyut pendek itu; gunakan hasil pengesanan pustaka atau penganalisis logik.
+3. Cari alamat ROM prob sasaran dan semak CRC alamatnya. Pada bas yang dikongsi, denyut kehadiran hanya bermaksud sekurang-kurangnya satu peranti memberi respons. Hantar arahan penukaran kepada prob sasaran dan tunggu sehingga selesai; pada resolusi 12 bit, peruntukkan sehingga 750 ms. Baca kesemua sembilan bait memori sementara (*scratchpad*) dan semak CRC sebelum menerima suhu. [Helaian data Analog Devices](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf) menerangkan turutan ini serta nilai awal daftar suhu, 85°C.
+
+## Contoh hipotesis: daripada cabut kepada pulih
+
+Anggap logger menjadualkan satu kitaran setiap saat dan menyimpan medan suhu kosong jika kitaran gagal. Ujian cabut dan pasang semula boleh dibuat dengan mematikan kuasa antara perubahan sambungan.
+
+| Keadaan | Pemerhatian hipotesis | Hasil yang dijangka |
+| --- | --- | --- |
+| Prob disambung, penukaran selesai | ROM sepadan, CRC sah, 26.25°C | Simpan 26.25°C |
+| Prob dicabut | DQ melahu tinggi, tiada denyut kehadiran | Suhu kosong; tanda tiada respons |
+| Penyambung longgar | ROM dijumpai, CRC data gagal | Tolak sampel; rekod ralat data |
+| Prob dipasang semula, sebelum penukaran | Bacaan daftar 85°C | Tunggu penukaran baharu |
+| Penukaran baharu selesai | CRC sah, 26.31°C | Sambung log suhu |
+
+Jangan tapis semua bacaan 85°C: selepas penukaran yang sah, ia boleh jadi suhu sebenar. Jika pustaka [DallasTemperature](https://github.com/milesburton/Arduino-Temperature-Control-Library/blob/master/DallasTemperature.h) melaporkan -127°C bagi sensor terputus, tafsirkannya sebagai kod ralat, bukan suhu. Semasa diagnosis, ubah satu perkara pada satu masa. Jika masalah hanya muncul pada kabel panjang, uji semula dengan kabel pendek sebelum mengubah perintang atau kod. Pada paparan, labelkan bacaan terakhir bersama umurnya; jangan hantar semula sebagai ukuran baharu. [Panduan validasi data sensor](/blog/data-sensor-iot-timestamp-unit-validasi) menerangkan cara menyimpan jurang dengan jelas.
+
+## Soalan Lazim
+
+**CRC sah bermakna suhu tepat?** Tidak. CRC menyemak integriti data yang diterima. Ia tidak membuktikan penukaran baharu telah selesai atau prob diletakkan di lokasi yang mewakili suhu sasaran.

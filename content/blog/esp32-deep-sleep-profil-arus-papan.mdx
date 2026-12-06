@@ -1,0 +1,40 @@
+---
+title: "Deep Sleep ESP32: Ukur Arus Papan Sepanjang Satu Kitaran"
+excerpt: "Pisahkan arus tidur daripada lonjakan ketika bangun dan menghantar data, kemudian kira arus purata pada input bekalan papan sebenar."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Profil Arus Satu Kitaran"
+diagramAlt: "Papan ESP32 bangun dan membaca sensor, menghantar data melalui Wi-Fi, kemudian kembali ke deep sleep."
+diagramSteps:
+  - "Bangun dan baca"
+  - "Hantar data"
+  - "Masuk deep sleep"
+---
+
+Nombor arus tidur bagi cip ESP32 tidak terus menerangkan penggunaan kuasa sebuah papan pembangunan. LED kuasa, pengawal voltan, penukar USB-ke-siri dan sensor boleh terus menarik arus apabila CPU sudah tidur. Sebaliknya, hanya melihat arus semasa Wi-Fi aktif akan melebihkan anggaran penggunaan harian. Ukur kedua-duanya pada titik bekalan yang sama supaya anggaran merangkumi perkakasan yang benar-benar akan dibawa ke lapangan.
+
+## Buat satu kitaran yang boleh diulang
+
+1. Sediakan perisian tegar yang membaca sensor, mencuba penghantaran sekali dalam tempoh terhad, kemudian menetapkan pemasa bangun 58 saat dengan `esp_sleep_enable_timer_wakeup()` dan memanggil `esp_deep_sleep_start()`. Semak kod pulangan ketika menetapkan pemasa. Log `esp_sleep_get_wakeup_cause()` semasa ujian awal untuk membezakan bangun melalui pemasa daripada but selepas bekalan terganggu. Rujuk [panduan mod tidur ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/sleep_modes.html) untuk pengurusan radio sebelum tidur.
+2. Ukur pada input bekalan DC papan, contohnya pada laluan pin 5 V bagi DevKitC V4 menggunakan bekalan 5 V terkawal. Matikan bekalan sebelum memasang meter secara bersiri dan cabut USB komputer supaya tiada laluan kuasa kedua. [Panduan DevKitC V4](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html) menerangkan pilihan bekalan yang tidak boleh digunakan serentak. Untuk susunan probe, semak [panduan multimeter Rectronx](/blog/guna-multimeter-troubleshooting-projek-elektronik-fyp).
+3. Rakam sekurang-kurangnya sepuluh kitaran dengan alat profil arus yang mampu menangkap lonjakan radio serta mengukur arus tidur. Catat tempoh tidur, tempoh aktif, puncak arus dan purata setiap fasa. Gunakan corak lonjakan permulaan sebagai penanda kitaran. Jika hanya ada multimeter, ukur arus tidur dalam ujian tidur berasingan; jangan tafsir bacaan skrin yang perlahan sebagai puncak Wi-Fi.
+
+## Contoh hipotetikal: yang mana lebih berbaloi?
+
+| Fasa | Tempoh | Arus purata pada input 5 V | Arus darab masa |
+|---|---:|---:|---:|
+| Bangun, baca dan hantar | 2 s | 90 mA | 180 mA s |
+| Tidur | 58 s | 1.8 mA | 104.4 mA s |
+
+Arus purata ialah `(180 + 104.4) / 60 = 4.74 mA`, iaitu 23.7 mW pada 5 V. Andaikan reka bentuk lain mengurangkan arus tidur kepada 0.2 mA tanpa mengubah fasa aktif. Arus purata baharu menjadi kira-kira 3.19 mA. Tetapi jika penghantaran mengambil empat saat dan tempoh tidur kekal 58 saat, purata menjadi kira-kira 5.99 mA walaupun arus tidur rendah. Jadi, rekod juga prestasi ketika rangkaian lemah sebelum memilih perubahan perkakasan.
+
+## Asingkan punca bacaan tinggi
+
+Ulang ukuran dengan sensor ditanggalkan dan perisian tegar ujian yang tidak menunggu sensor. Jika arus tidur jatuh tetapi tempoh tidur sama, siasat kuasa sensor atau laluan arus melalui pin. Jika papan berulang kali but sebelum tidur, ukur voltan pada papan ketika Wi-Fi bermula. Susutan voltan pada meter, perintang pirau atau wayar bekalan boleh mencetuskan brownout. [Panduan pengurusan kuasa IoT](/blog/pengurusan-kuasa-projek-iot-kira-arus-regulator-brownout) menerangkan cara membezakan masalah bekalan daripada masalah kod.
+
+## Soalan lazim
+
+### Boleh terus bahagi kapasiti bateri dengan 4.74 mA?
+
+Tidak jika ukuran dibuat pada rel 5 V tetapi bateri menggunakan voltan lain. Ukur pada sisi bateri atau kira tenaga dengan mengambil kira kecekapan penukar, arusnya ketika hampir tiada beban, kapasiti yang boleh digunakan dan had voltan sistem. Anggaran itu masih perlu dibezakan daripada ukuran jangka hayat bateri.

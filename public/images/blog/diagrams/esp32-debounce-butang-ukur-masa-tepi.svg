@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="360" viewBox="0 0 720 360" role="img" aria-labelledby="title desc">
+  <title id="title">Daripada tepi ke klik</title>
+  <desc id="desc">Setiap perubahan aras pada GPIO mencetuskan semakan semula masa stabil, kemudian perubahan yang bertahan cukup lama disahkan sebagai satu kejadian butang.</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 H 0 V 24" fill="none" stroke="#20334B"/></pattern>
+  </defs>
+  <rect width="720" height="360" fill="#0F1C2E"/>
+  <rect width="720" height="360" fill="url(#grid)"/>
+  <path d="M 0 4 H 720" stroke="#2B7FD4" stroke-width="8"/>
+  <g font-family="Arial, sans-serif">
+    <g transform="translate(27 28)" fill="none" stroke="#60A5FA" stroke-width="2">
+      <rect x="4" y="4" width="22" height="22" rx="3"/>
+      <path d="M 10 0 V 4 M 20 0 V 4 M 10 26 V 30 M 20 26 V 30 M 0 10 H 4 M 0 20 H 4 M 26 10 H 30 M 26 20 H 30 M 8 16 H 11 L 14 11 L 17 20 L 19 16 H 22"/>
+    </g>
+    <text x="68" y="50" font-size="20" font-weight="bold" fill="#F8FAFC">Rectronx Circuits</text>
+    <text x="26" y="108" font-size="34" font-weight="bold" fill="#F8FAFC">Daripada tepi ke klik</text>
+    <g stroke="#93C5FD" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 222 207 H 254 M 245 199 L 254 207 L 245 215"/>
+      <path d="M 462 207 H 494 M 485 199 L 494 207 L 485 215"/>
+    </g>
+    <g transform="translate(26 149)">
+      <rect width="188" height="117" rx="8" fill="#172B42" stroke="#60A5FA"/>
+      <path d="M 0 15 V 8 Q 0 0 8 0 H 180 Q 188 0 188 8 V 15" fill="#60A5FA"/>
+      <text x="16" y="47" font-size="19" fill="#60A5FA">01</text>
+      <text x="94" y="84" text-anchor="middle" font-size="18" font-weight="bold" fill="#F8FAFC">Tangkap tepi GPIO</text>
+    </g>
+<g transform="translate(266 149)">
+      <rect width="188" height="117" rx="8" fill="#172B42" stroke="#5EEAD4"/>
+      <path d="M 0 15 V 8 Q 0 0 8 0 H 180 Q 188 0 188 8 V 15" fill="#5EEAD4"/>
+      <text x="16" y="47" font-size="19" fill="#5EEAD4">02</text>
+      <text x="94" y="84" text-anchor="middle" font-size="18" font-weight="bold" fill="#F8FAFC">Tunggu aras stabil</text>
+    </g>
+<g transform="translate(506 149)">
+      <rect width="188" height="117" rx="8" fill="#172B42" stroke="#FBBF24"/>
+      <path d="M 0 15 V 8 Q 0 0 8 0 H 180 Q 188 0 188 8 V 15" fill="#FBBF24"/>
+      <text x="16" y="47" font-size="19" fill="#FBBF24">03</text>
+      <text x="94" y="84" text-anchor="middle" font-size="18" font-weight="bold" fill="#F8FAFC">Sahkan perubahan</text>
+    </g>
+    <path d="M 26 302 H 694" stroke="#3C536E"/>
+    <text x="26" y="332" font-size="17" fill="#C1D4EA">Rajah konsep</text>
+    <text x="694" y="332" text-anchor="end" font-size="17" fill="#C1D4EA">rectronx.com</text>
+  </g>
+</svg>

@@ -1,0 +1,35 @@
+---
+title: "Cara Reka Sambungan Semula Wi-Fi ESP32 dengan Backoff dan Jitter"
+excerpt: "Jadualkan percubaan Wi-Fi tanpa menyekat pensampelan ESP32, dan bezakan kegagalan rangkaian daripada kegagalan broker."
+category: "Build Guides"
+date: "2026-12-06"
+language: "ms-MY"
+diagramTitle: "Aliran Pulih Wi-Fi ESP32"
+diagramAlt: "Apabila Wi-Fi terputus, ESP32 menunggu mengikut sela backoff dengan jitter, lalu mencuba semula dan menunggu alamat IP."
+diagramSteps:
+  - "Wi-Fi terputus"
+  - "Tunggu backoff"
+  - "Sambung, tunggu IP"
+---
+
+Apabila penghala ujian dimulakan semula, ESP32 tidak perlu berhenti menyampel suhu hanya kerana Wi-Fi belum pulih. Untuk prototaip meja berkuasa USB, asingkan tugas sensor daripada tugas sambungan. Gunakan *backoff*, iaitu sela menunggu yang meningkat selepas kegagalan, dan *jitter*, iaitu variasi rawak pada sela itu supaya beberapa papan tidak mencuba serentak.
+
+## Satu tugas mengurus percubaan sambungan
+
+1. **Rekod kejadian, jangan tunggu dalam pengendalinya.** Dalam ESP-IDF, apabila `WIFI_EVENT_STA_DISCONNECTED` berlaku, serahkan sebab putus kepada tugas sambungan dan tandakan penghantaran rangkaian tidak tersedia. Jika putus disengajakan oleh pengguna, batalkan pemasa. Tugas sensor terus berjalan pada jadualnya sendiri.
+2. **Jadualkan satu percubaan sahaja.** Gunakan pemasa berdasarkan masa sejak but, bukan jam kalendar. Apabila pemasa tamat, panggil `esp_wifi_connect()` sekali. Jika gagal atau melepasi tempoh keseluruhan yang ditetapkan, tamatkan percubaan sebelum menjadualkan yang berikutnya. Abaikan kejadian tamat tempoh yang tertinggal selepas percubaan dibatalkan atau berjaya. Pilih satu tempat yang mengurus retry; semak sama ada pustaka atau pemacu juga mencuba secara automatik.
+3. **Tunggu IP sebelum membuka sambungan aplikasi.** `WIFI_EVENT_STA_CONNECTED` menunjukkan papan telah menyertai titik capaian. Untuk prototaip IPv4 ini, tunggu `IP_EVENT_STA_GOT_IP` sebelum membuka sambungan MQTT baharu. Tetapkan semula kiraan backoff Wi-Fi selepas IP kekal tersedia selama, misalnya, 20 saat. Jika IP masih ada tetapi broker gagal, urus retry broker secara berasingan. [Panduan kejadian Wi-Fi Espressif](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/wifi-driver/overview.html#esp32-wi-fi-event-description) menerangkan beza kejadian sambungan, putus dan perolehan IP.
+
+## Kira sela, kemudian bandingkan dengan log
+
+**Contoh hipotetikal:** selepas kegagalan, gandakan had sela bermula pada 1 saat hingga maksimum 16 saat. Pilih sela rawak antara separuh had dengan had penuh untuk setiap percubaan. Tiga had pertama ialah 1, 2 dan 4 saat; sela yang dipilih mungkin 0.7, 1.4 dan 3.2 saat. Jika percubaan pertama dan kedua masing-masing mengambil 2 saat untuk gagal, percubaan ketiga bermula 9.3 saat selepas kegagalan asal: `0.7 + 2 + 1.4 + 2 + 3.2`. Masa menunggu tidak sama dengan masa yang diambil oleh percubaan. [Huraian AWS tentang retry dan jitter](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter) menerangkan mengapa sela yang seragam boleh menyelaraskan percubaan semula.
+
+Untuk menguji, matikan titik capaian milik anda selama seminit tanpa mematikan papan. Log sebab putus, sela terpilih, masa mula percubaan dan masa mendapat IP. Jika sensor dijadualkan setiap 5 saat, semak jarak cap masa antara sampel, bukan sekadar bilangan baris log. Hidupkan semula titik capaian dan pastikan hanya satu sesi MQTT dimulakan selepas mendapat IP. Kemudian hentikan broker sahaja: log tidak patut menunjukkan percubaan menyambung Wi-Fi baharu. Gunakan [senarai semak ujian IoT](/blog/checklist-uji-projek-iot-sebelum-viva) untuk merekod jangkaan dan pemerhatian.
+
+## Perangkap dan had
+
+Backoff tidak membetulkan kata laluan salah, bekalan USB yang jatuh atau liputan lemah. Simpan kod sebab untuk membezakan masalah konfigurasi daripada gangguan sementara. Jika masa sejak but kembali sifar, siasat reset menerusi [panduan bekalan kuasa ESP32](/blog/semak-bekalan-kuasa-esp32-sebelum-demo-pat) sebelum mengubah sela.
+
+### Soalan lazim: Adakah had 16 saat menjamin sambungan pulih dalam 16 saat?
+
+Tidak. Had itu hanya mengehadkan sela sebelum percubaan seterusnya. Imbasan, pengesahan dan perolehan IP mengambil masa tambahan, dan titik capaian mungkin belum sedia.
