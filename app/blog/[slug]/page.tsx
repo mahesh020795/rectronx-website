@@ -65,6 +65,7 @@ export default async function BlogPostPage({
   const shareLinks = getShareLinks(post);
 
   const hero = getPostImage(post.slug);
+  const isCover = post.diagram?.url.endsWith(".webp");
 
   return (
     <div className="pt-24 bg-slate-50 min-h-screen">
@@ -173,10 +174,12 @@ export default async function BlogPostPage({
             {post.diagram ? (
               <figure className="mb-8" lang="ms-MY">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={post.diagram.url} alt={post.diagram.alt} width={720} height={360} className="h-auto w-full rounded-lg" />
+                <img src={post.diagram.url} alt={post.diagram.alt} width={1280} height={isCover ? 720 : 640} className="h-auto w-full rounded-lg" fetchPriority="high" />
                 <figcaption className="mt-2 text-sm leading-relaxed text-slate-600">
-                  {post.diagram.alt}{" "}
-                  <a href={post.diagram.url} className="font-medium text-blue-700 hover:underline">Lihat rajah penuh</a>
+                  {isCover ? "Imej ilustrasi, bukan panduan pendawaian." : (
+                    <>{post.diagram.alt}{" "}
+                    <a href={post.diagram.url} className="font-medium text-blue-700 hover:underline">Lihat rajah penuh</a></>
+                  )}
                 </figcaption>
               </figure>
             ) : (

@@ -151,7 +151,7 @@ export default function BlogClient({ posts }: { posts: Post[] }) {
                 <div className={`h-1 w-full ${colors?.bar ?? "bg-[#2B7FD4]"}`} />
                 {post.diagram && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={post.diagram.url} alt="" width={720} height={360} className="h-auto w-full" loading="lazy" />
+                  <img src={post.diagram.url} alt="" width={720} height={post.diagram.url.endsWith(".webp") ? 405 : 360} className="h-auto w-full" loading="lazy" />
                 )}
                 <div className="p-6 flex flex-col flex-1">
                   <div className="flex items-center justify-between mb-4">

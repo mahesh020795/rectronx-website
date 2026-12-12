@@ -18,6 +18,9 @@ export interface BlogPost {
 }
 
 function getDiagram(slug: string, data: Record<string, unknown>): BlogPost["diagram"] {
+  if (typeof data.coverAlt === "string" && data.coverAlt.trim()) {
+    return { url: `/images/blog/covers/${slug}.webp`, alt: data.coverAlt };
+  }
   if (typeof data.diagramAlt !== "string" || !data.diagramAlt.trim()) return undefined;
   return { url: `/images/blog/diagrams/${slug}.svg`, alt: data.diagramAlt };
 }
