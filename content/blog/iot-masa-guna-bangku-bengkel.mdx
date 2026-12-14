@@ -1,0 +1,30 @@
+---
+title: "Projek IoT Pengukur Masa Guna Bangku Kerja Bengkel dengan FSR"
+excerpt: "Kira tempoh pelapik kerja menerima beban pada satu model bangku tanpa merekod identiti atau kehadiran orang."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Sensor FSR di bawah pelapik model bangku dengan blok ujian"
+---
+
+Pada bangku kerja kongsi, meletakkan blok kerja selama seminit tidak sama dengan menyentuh permukaan untuk mengambil pembaris. Kedua-duanya boleh mencetuskan ambang yang sama sekejap. Projek ini menguji cara membezakan dua keadaan itu pada satu model bangku: adakah zon pelapik menerima beban yang berterusan, dan berapa lama? MVP menggunakan blok ujian pada zon bertanda. Ia tidak mengesan orang, menentukan siapa menggunakan bangku atau mengukur masa seseorang bekerja. Blok yang ditinggalkan tetap dikira sebagai beban.
+
+## Bentukkan laluan daya pada satu zon
+
+Susun tapak tegar, sensor perintang peka daya (FSR) daripada siri Interlink 400, penekan kecil berpermukaan rata dan pelapik kerja nipis. Letakkan penekan di tengah kawasan aktif supaya blok pada tanda sasaran menekan sensor melalui tempat yang sama. Lekatkan kabel pada tapak tanpa melipat ekor sensor. Tandakan sempadan zon pada pelapik. Kawasan di luar tanda tidak diliputi; jangan besarkan pelapik dengan andaian sensor akan membaca setiap sudut.
+
+Gunakan ESP32 klasik berkuasa USB. Letakkan FSR antara 3.3 V dengan nod ukuran, dan perintang tetap dari nod itu ke bumi, mengikut susunan dalam [panduan integrasi Interlink](https://www.interlinkelectronics.com/downloads/integration-guides/fsr-400-series-integration-guide.pdf). Cuba 10 kΩ dahulu dan semak voltan untuk kedua-dua keadaan dengan multimeter; laraskan perintang dan julat ADC jika kawasan ambang tidak dapat dibezakan atau bacaan menghampiri had julat ukur. Jangan masukkan 5 V ke GPIO. Gunakan GPIO34 pada ADC1 agar pembacaan analog dapat berjalan ketika Wi-Fi hidup, seperti diterangkan dalam [rujukan GPIO Espressif](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/gpio.html). [Panduan pembahagi voltan](/blog/pilih-resistor-led-pembahagi-voltan-elektronik) boleh membantu menyemak jangkaan voltan sebelum menyambung ADC.
+
+## Ukur sela beban dengan dua ambang
+
+Baca ADC pada 10 Hz dan gunakan median lima sampel. Catat julat tanpa blok dan julat dengan blok sasaran selama satu minit setiap satu. Jika julat bertindih, betulkan susunan penekan dahulu. Jika ada ruang antara julat, pilih ambang masuk lebih tinggi daripada ambang keluar. Minta bacaan bertahan dua saat melebihi ambang masuk untuk mula dan dua saat di bawah ambang keluar untuk tamat. Kira tempoh antara permulaan kedua-dua rentetan yang kemudian disahkan, menggunakan jam monotonik ESP32. Hanyutan boleh mengubah bacaan walaupun blok tidak bergerak; semak dengan beban tetap sebelum mengunci ambang, berpandukan reka bentuk [ujian hanyutan sel beban](/blog/ujian-creep-sel-beban-hx711), tanpa menyamakan FSR dengan penimbang HX711.
+
+Hantar status semasa setiap lima saat dan durasi sesi yang lengkap melalui HTTP pada Wi-Fi makmal. Komputer riba menyimpan ID sesi, tempoh dan status dalam SQLite dan memaparkan minit penggunaan zon serta kemas kini terakhir. Semasa sambungan putus, ESP32 terus mengira dan menyimpan sehingga 16 sesi lengkap dalam RAM untuk dihantar semula menggunakan ID yang sama. Paparkan `tidak diketahui` selepas 15 saat tanpa kemas kini. Jika penimbal penuh atau papan but semula ketika sesi berlangsung, tandakan jurang dalam sejarah; jangan cipta masa tamat. Wayar FSR yang terbuka boleh kelihatan seperti keadaan kosong, jadi buat semakan fungsi dengan blok sebelum setiap demo.
+
+## Buktikan sentuhan singkat tidak menambah masa
+
+Dengan jam randik, ukur lima sesi blok selama 30 saat dan lima sesi selama 60 saat dalam zon. Lulus jika kesepuluh sesi dikesan dengan ralat tidak melebihi satu saat setiap sesi dan lima sentuhan bawah satu saat tidak membuka sesi. Selepas itu, biarkan blok di tempatnya selama lima minit: ia mesti menghasilkan satu sesi sahaja. **Contoh hipotesis, bukan hasil ujian:** Bacaan 29.6 saat bagi rujukan 30.0 saat berada dalam toleransi 1.0 saat. Jika sistem menghasilkan dua rekod tanpa blok dialihkan, ujian beban tetap gagal.
+
+## Soalan lazim: Bolehkah ambang ditukar untuk menimbang alatan?
+
+Tidak untuk susunan ini. Kedudukan beban, cara pelapik melentur dan hanyutan sensor mempengaruhi bacaan. Ambang hanya membezakan dua keadaan pada zon yang diuji; ia bukan kalibrasi jisim.

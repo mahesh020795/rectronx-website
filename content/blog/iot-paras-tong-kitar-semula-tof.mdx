@@ -1,0 +1,36 @@
+---
+title: "Projek IoT Paras Isian Tong Kitar Semula dengan VL53L1X"
+excerpt: "Ukur ketinggian bahan kering di tengah tong kadbod dan uji bila bacaan ToF patut dipaparkan sebagai tidak sah."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Sensor jarak di atas tong kitar semula yang berisi cebisan kadbod"
+---
+
+Sekeping kadbod yang berdiri tegak boleh membuat tong nampak penuh pada skrin walaupun ruang di kiri dan kanan masih kosong. Itu masalah pengukuran yang menarik untuk projek pelajar: apakah yang sebenarnya diwakili oleh satu bacaan dari atas? Berbeza daripada [projek tong pintar dengan ultrasonik](/blog/projek-tong-sampah-pintar-iot-pat-malaysia), projek ini menguji paras di tengah menggunakan sensor jarak Time-of-Flight (ToF) dan sengaja menunjukkan batas satu titik ukur.
+
+MVP menggunakan satu tong kadbod kering, satu sensor dan satu carta. Bahan ujian ialah kadbod rata, kertas renyuk dan bekas plastik bersih yang kering. Paparan menyebut **paras di tengah**, bukan isipadu, berat atau kapasiti yang masih tersedia. Tiada motor penutup, pengelasan bahan atau notifikasi kutipan. Kotak mesti kekal di meja makmal, bukan di luar bangunan atau di tempat sampah bercampur.
+
+## Tetapkan dua jarak sebelum masukkan bahan
+
+Pasang papan pembawa VL53L1X pada jambatan kadbod melintang, menghadap tegak ke dasar. Ambil gambar kedudukan asal supaya pemasangan boleh diulang selepas kotak dibuka. Jauhkan sensor daripada dinding kotak dan jangan tutup tingkap optik dengan pita. [Helaian data STMicroelectronics](https://www.st.com/resource/en/datasheet/vl53l1x.pdf) menerangkan medan pandangan dan mod jarak; semak supaya sasaran tertinggi masih boleh diukur dalam mod yang dipilih.
+
+Gunakan ESP32 berkuasa USB, bumi sepunya dan wayar I2C pendek. Untuk [papan pembawa Pololu 3415](https://www.pololu.com/product/3415), sambung VIN kepada 3.3 V supaya aras I2C pada sisi ESP32 juga 3.3 V. Jangan pindahkan aturan ini kepada cip VL53L1X tanpa papan pembawa; semak pengawal voltan, penukar aras dan perintang tarik naik pada modul sebenar.
+
+Ambil `d_kosong` daripada median bacaan ke dasar. Letakkan sekeping kadbod rata pada garisan penuh yang sengaja direndahkan daripada bibir kotak, kemudian ambil median `d_penuh`. Tukar jarak kepada peratus dengan formula `100 × (d_kosong − d) / (d_kosong − d_penuh)`. Hadkan nilai paparan kepada 0 hingga 100 selepas semakan kesahan, tetapi simpan jarak asal supaya bacaan di luar julat kalibrasi masih boleh disemak.
+
+## Paparkan bacaan bersama umurnya
+
+Setiap lima saat, kumpul lima sampel; ambil median hanya jika sekurang-kurangnya tiga mempunyai status jarak yang sah. ESP32 menghantar ringkasan melalui HTTP pada Wi-Fi makmal ke komputer riba. Pelayan menyimpan jarak mentah median, peratus, bilangan sampel sah, nombor urutan dan cap masa penerimaan dalam SQLite. Halaman setempat menunjukkan carta dan umur bacaan sah terakhir. Rujuk [panduan cap masa, unit dan validasi](/blog/data-sensor-iot-timestamp-unit-validasi) ketika menentukan medan data.
+
+Jika sensor tidak menjawab atau sampel sah tidak mencukupi, hantar status `tidak sah` tanpa peratus. Jika komputer tidak menerima kemas kini selama 15 saat, label bacaan terakhir `lapuk`; jangan ubah keadaan kepada kosong. MVP tidak mengisi semula sela yang terlepas semasa Wi-Fi putus. Biarkan sela itu kelihatan pada carta supaya pembaca tidak tersalah anggap bahawa paras kekal tetap.
+
+## Uji dengan pembaris, kemudian dengan kadbod senget
+
+Gunakan pelapik rata pada lima aras yang diukur dengan pembaris, termasuk tengah julat. Pilih median daripada lima tetingkap berasingan di setiap aras. Kriteria lulus: sekurang-kurangnya 23 daripada 25 tetingkap berada dalam 10 mata peratusan daripada paras rujukan; bacaan tidak sah dikira gagal. Tanggalkan sambungan sensor dalam cubaan berasingan dan pastikan paparan menunjukkan `tidak sah` dalam 10 saat ketika rangkaian masih berfungsi.
+
+**Contoh hipotesis, bukan hasil ujian:** Jika `d_kosong` ialah 400 mm, `d_penuh` 100 mm dan median 250 mm, paparan ialah 50%. Kemudian letakkan dua timbunan sama banyak dengan satu timbunan lebih tinggi tepat di bawah sensor. Catat perbezaan tanpa memasukkannya ke dalam skor pelapik rata. Ujian itu menunjukkan mengapa label carta perlu menyebut lokasi ukuran.
+
+## Soalan lazim: Perlukah ukur semula selepas alih sensor?
+
+Ya. Jika jambatan berganjak atau sensor berubah sudut, ambil semula kedua-dua jarak rujukan. Mulakan siri carta baharu atau rekod versi kalibrasi supaya perubahan kedudukan tidak disalah baca sebagai pertambahan bahan.

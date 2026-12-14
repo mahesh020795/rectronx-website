@@ -1,0 +1,34 @@
+---
+title: "Sistem IoT Perakam Hentakan dan Getaran Kotak Penghantaran Demo"
+excerpt: "Tangkap peristiwa hentakan ringan pada kotak ujian dengan ADXL345, kemudian periksa bentuk gelombang dan mutu rekod."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "ADXL345 pada tapak tegar dalam kotak kadbod di atas alas busa"
+---
+
+Graf dengan satu titik setiap saat boleh terlepas hentakan yang berlaku di antara dua bacaan. Itu masalah utama projek ini: bagaimana hendak menyimpan sampel sebelum dan selepas kotak menyentuh permukaan, sedangkan sambungan Wi-Fi tidak sentiasa segera? MVP pelajar menangkap peristiwa daripada satu kotak ringan di atas meja dan memaparkan bentuk gelombangnya. Ia bukan alat pengesahan penghantaran dan tidak menentukan sama ada barang di dalam kotak akan selamat.
+
+## Pasang sensor pada bahagian yang hendak diukur
+
+Skru modul ADXL345 pada plat kecil yang tegar dan pasang plat itu rata pada dasar kotak kadbod. Lekatkan label arah paksi pada kotak. Jika sensor dibiarkan longgar dalam busa, log akan menunjukkan gerakan papan relatif kepada kotak, bukan gerakan dasar kotak. Ikat ESP32 dan bank kuasa USB kecil dalam kotak supaya tidak beralih. Gunakan muatan lembut dan ringan sahaja, serta alas busa di atas meja. Jangan jatuhkan kotak dari tempat tinggi atau uji dengan barang rapuh, berat atau berbahaya.
+
+Sambungkan ADXL345 melalui SPI dengan bekalan dan logik 3.3 V, bumi sepunya, talian pilih cip tersendiri serta satu talian sampukan untuk menandakan aras FIFO. Semak skema modul sebelum menyambung, terutama jika modul menyediakan pin bekalan dan pin logik yang berlainan. Tetapkan kadar keluaran 400 Hz, julat ±16 g bagi setiap paksi dan mod resolusi penuh. Menurut [helaian data ADXL345](https://www.analog.com/media/en/technical-documentation/data-sheets/ADXL345.pdf), mod ini menggunakan skala nominal kira-kira 4 mg setiap kiraan, dan FIFO menampung hingga 32 set sampel. Pada 400 Hz, sampel berselang 2.5 ms; puncak yang lebih singkat daripada sela itu boleh terlepas.
+
+## Simpan gelombang dahulu, hantar kemudian
+
+Baca FIFO secara berkumpulan, contohnya apabila lapan set sampel tersedia. Gunakan penimbal gelang dalam RAM untuk menyimpan 100 sampel sebelum pencetus dan sambung merakam 200 sampel bermula pada sampel pencetus. Dengan orientasi kotak tetap, kira magnitud perubahan vektor daripada bacaan graviti ketika kotak pegun; mulakan rakaman apabila magnitud itu mencapai 1.5 g. Gunakan tempoh lengah satu saat selepas tetingkap rakaman supaya lantunan tidak terus dikira sebagai peristiwa baharu. Perubahan orientasi juga boleh mempengaruhi ukuran ini, jadi jangan menganggap pencetus mengenal pasti hentakan secara unik.
+
+Hantar tetingkap siap melalui Wi-Fi setempat ke pelayan komputer riba dan simpan sebagai CSV mengikut ID peristiwa. Masukkan tiga paksi, indeks sampel, tetapan julat dan bendera kehilangan data. Paparkan gelombang terhadap masa relatif dan puncak yang sempat disampel. Asingkan tugas penghantaran daripada pembacaan FIFO; gunakan [panduan baris gilir telemetri luar talian](/blog/reka-baris-gilir-telemetri-luar-talian) untuk mengurus penghantaran semula tanpa menduplikasi ID.
+
+## Uji kejadian yang boleh diulang di atas meja
+
+Biarkan kotak pegun selama 30 saat, kemudian jalankan lima sentuhan terkawal pada orientasi sama. Angkat kotak ringan kira-kira 2 cm di atas alas busa, lepaskan tanpa menolaknya dan tunggu sekurang-kurangnya lima saat antara cubaan. Catat setiap cubaan pada log operator. Sasaran: tiada peristiwa palsu ketika pegun, sekurang-kurangnya empat daripada lima sentuhan direkodkan sekali setiap satu, dan setiap rekod yang dikira lulus mengandungi 300 sampel tanpa limpahan FIFO atau tepu. [Panduan merekod data eksperimen](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot) membantu memadankan catatan tangan dengan fail gelombang.
+
+**Contoh hipotesis, bukan hasil ujian:** lima sentuhan menghasilkan empat rekod lengkap dan satu cubaan tidak mencetuskan rakaman. Jika kawalan pegun tidak mencetuskan apa-apa, sasaran pengesanan demo dipenuhi. Itu tidak membuktikan bahawa setiap hentakan sebenar boleh dikesan.
+
+Jika paksi mencapai had julat atau FIFO melimpah, kekalkan rekod tetapi tandakan puncaknya tidak boleh dipercayai. Jika Wi-Fi putus, tahan rekod siap dalam baris gilir terhad dan paparkan bilangan rekod yang gugur apabila ruang habis. Putus kuasa memadam rekod yang masih dalam RAM.
+
+## Soalan lazim: Bolehkah graf dibandingkan terus dengan had hentakan syarikat kurier?
+
+Tidak. Kadar sampel, pemasangan sensor dan jenis alas mempengaruhi puncak yang direkodkan, dan tiada profil perjalanan sebenar diuji. Gunakan graf untuk menerangkan prestasi perakam pada demo meja sahaja.

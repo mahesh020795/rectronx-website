@@ -1,0 +1,28 @@
+---
+title: "Jejak Kependaman Hujung ke Hujung dalam Projek IoT"
+excerpt: "Ikut satu peristiwa dari nod ke paparan, betulkan ofset jam dan kenal pasti bila ukuran tidak cukup tepat untuk membuat keputusan."
+category: "Build Guides"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Nod ESP32, jam randik dan komputer riba untuk ujian kependaman"
+---
+
+Apabila butang pada nod latihan ditekan, papan pemuka bertukar daripada “Sedia” kepada “Ditekan”. Berapa lama pengguna menunggu? Masa respons permintaan rangkaian tidak menjawab soalan itu: ia tidak memasukkan masa mengesahkan input, menunggu giliran mesej atau memaparkan perubahan. Gunakan butang voltan rendah, ESP32 dan satu komputer yang menjalankan pelayan setempat serta pelayar. Dengan persediaan itu, anda boleh membezakan masa yang dilihat pengguna daripada masa yang dilaporkan perisian.
+
+## Pilih titik mula dan akhir sebelum mengambil bacaan
+
+Takrifkan dua ukuran. Ukuran perisian bermula ketika nod menerima input sebagai sah selepas penapisan lantunan, dan berakhir ketika kod pelayar selesai mengubah status pada halaman. Ukuran pengguna bermula ketika butang ditekan secara fizikal dan berakhir apabila status baharu kelihatan pada skrin. Kemas kini halaman melalui kod belum tentu dipaparkan dalam bingkai skrin yang sama.
+
+Beri setiap tekanan pasangan `boot_id` dan `seq`. Log peristiwa diterima, dimasukkan ke baris gilir dan diserah kepada pustaka rangkaian pada nod. Di pelayan, log penerimaan peristiwa; di pelayar, log kemas kini status dengan ID yang sama. Masa diserah kepada pustaka bukan bukti paket sudah keluar. Untuk tempoh pada satu proses, guna jam monotonik. [W3C High Resolution Time](https://www.w3.org/TR/hr-time-3/) menerangkan `performance.now()` dan asal masanya; jangan tolak terus nilai itu daripada cap masa pelayan. Panduan [cap masa dan jam monotonik ESP32](/blog/esp32-sntp-cap-masa-jam-monotonik) membantu memilih jam untuk sisi nod.
+
+## Buat kiraan yang boleh disemak
+
+Andaikan jam nod mendahului rujukan sebanyak 35 ms, dan pelayan serta pelayar menggunakan garis masa rujukan yang sama. Dalam contoh kiraan, nod menerima input pada 1,035 ms mengikut jamnya. Masa terkoreksi ialah 1,000 ms. Pelayan menerima ID itu pada 1,148 ms dan pelayar mengubah status pada 1,182 ms. Maka segmen pertama mengambil 148 ms, segmen kedua 34 ms dan anggaran hujung ke hujung perisian ialah 182 ms. Jika ofset diabaikan, kiraan terus memberikan 147 ms untuk laluan penuh, terlalu rendah sebanyak 35 ms.
+
+[RFC 5905](https://datatracker.ietf.org/doc/html/rfc5905#section-8) menerangkan pertukaran empat cap masa untuk menganggar ofset dan lengah pergi balik. Semak ofset sebelum dan selepas satu siri larian, simpan lengah pergi balik, dan tandakan siri jika jam melompat atau nod but semula. Rangkaian pergi dan balik yang tidak simetri boleh membiaskan anggaran; jam yang sudah disegerakkan tidak bererti ofset sifar. Jika anda dapat menyokong batas gabungan kira-kira 20 ms untuk ofset dan cap masa, laporkan 182 ms sebagai anggaran sekitar 162–202 ms. Untuk ambang 200 ms, larian itu belum memberi keputusan yang pasti.
+
+## Sahkan apa yang berlaku pada skrin
+
+Rakam tangan pada butang dan skrin serentak dengan kamera yang sama. Pada 60 bingkai sesaat, satu bingkai bersamaan kira-kira 16.7 ms. Jika dua perubahan mula kelihatan berjarak 12 bingkai, anggaran kasarnya 200 ms. Jangan beri ketepatan subbingkai; sudut rakaman, imbasan skrin dan takrif bingkai pertama menambah ketidakpastian. Jika rakaman bermula pada LED yang dinyalakan oleh kod selepas input disahkan, laporkan ukuran LED ke skrin, bukan tekanan fizikal ke skrin.
+
+Rancang sekurang-kurangnya 30 tekanan berjarak dalam setiap keadaan yang hendak dibandingkan, misalnya pelayar terbiar dan papan pemuka ketika carta dimuat semula. Simpan median, persentil ke-95 dengan kaedah kiraan dinyatakan, bilangan sampai dan bilangan tamat masa. Jangan buang peristiwa yang tiada paparan daripada laporan; statistik kependaman sahaja hanya mewakili peristiwa yang sampai. Padankan kelewatan dengan ID dalam jejak dan gunakan [panduan cap masa serta validasi data IoT](/blog/data-sensor-iot-timestamp-unit-validasi) untuk mengekalkan maksud setiap medan.

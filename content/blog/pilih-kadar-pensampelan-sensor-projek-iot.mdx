@@ -1,0 +1,28 @@
+---
+title: "Pilih Kadar Pensampelan Sensor IoT Mengikut Tempoh Peristiwa"
+excerpt: "Ukur peristiwa terpendek yang perlu dikesan, semak aliasing dan uji kadar sebenar sebelum memilih sela bacaan sensor."
+category: "Build Guides"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Osiloskop dan prototaip sensor ESP32 di meja ujian"
+---
+
+Sebuah gerabak kadbod di atas landasan meja melintas di antara LED dan fototransistor. Nod IoT perlu mengira setiap lintasan, bukan sekadar melaporkan purata cahaya. Menyampel sekali sesaat mungkin nampak memadai kerana gerabak jarang lalu, tetapi pada kelajuan tertinggi bayangnya boleh muncul dan hilang antara dua bacaan. Kekerapan gerabak lalu dan tempoh setiap bayang ialah dua perkara berbeza.
+
+## Ukur lebar denyut dahulu
+
+Gunakan LED dan fototransistor voltan rendah dengan isyarat keluaran dalam julat masukan ADC. Rakam voltan pada osiloskop semasa menolak gerabak merentasi laluan pada beberapa kelajuan dan kedudukan yang munasabah. Ukur masa **isyarat berada di bawah ambang kesan**, bukan masa keseluruhan gerabak berada di hadapan sensor. Kedudukan, cahaya persekitaran dan respons litar boleh memendekkan bahagian yang benar-benar melepasi ambang.
+
+Andaikan denyut sah terpendek pada rekod rujukan ialah 40 ms dan gerabak perlu menghasilkan sekurang-kurangnya empat sampel berturut-turut di bawah ambang. Sela 10 ms, atau 100 Hz, menggunakan hampir seluruh bajet masa: fasa lintasan relatif kepada jadual dan kelewatan tugas boleh menyebabkan sampel keempat terlepas. Cuba 200 Hz, dengan sela nominal 5 ms dan kira-kira lapan sampel bagi denyut 40 ms dalam jadual ideal. Itu titik mula, bukan bukti. Log cap masa bacaan sebenar; jika sela kadangkala melebihi 10 ms, semak sama ada empat sampel masih diperoleh untuk setiap lintasan yang diperlukan. Kaedah penjadualan dalam [panduan sela pensampelan ESP32](/blog/esp32-millis-jadual-sampel-limpahan) membantu mengasingkan jadual bacaan daripada penghantaran Wi-Fi.
+
+## Bezakan lintasan terlepas daripada aliasing
+
+Andaikan ada gangguan cahaya berkala pada 180 Hz. Dengan pensampelan seragam 200 Hz, komponen itu boleh kelihatan sebagai turun naik 20 Hz kerana perbezaannya dengan kadar pensampelan ialah 20 Hz. Carta mungkin menunjukkan gelombang yang tiada pada 20 Hz dalam isyarat asal. [Nota teknikal antialiasing Analog Devices](https://www.analog.com/en/resources/technical-articles/guide-to-antialiasing-filter-basics.html) menerangkan mengapa komponen di atas separuh kadar sampel perlu dilemahkan sebelum pensampelan. Penuras digital selepas ADC tidak boleh membezakan komponen 20 Hz sebenar daripada komponen yang sudah terlipat ke 20 Hz.
+
+Kurangkan cahaya luar dengan pelindung pada sensor. Jika perlu, uji penuras laluan rendah analog sebelum ADC atau naikkan kadar bacaan dengan mempertimbangkan jalur isyarat dan keupayaan litar. Semak semula lebar denyut selepas memasang penuras: penuras yang terlalu perlahan boleh membulatkan denyut sehingga ambang tidak lagi dilintasi. Syarat empat sampel ialah sasaran pengesanan, bukan syarat membina semula bentuk gelombang. Bagi sensor digital, semak kadar kemas kini dan tetapan penurasnya; membaca daftar lebih pantas tidak semestinya menghasilkan bacaan baharu.
+
+## Pilih kadar yang masih lulus ketika nod sibuk
+
+Bandingkan 100, 200 dan 400 Hz pada beberapa kelajuan gerabak. Ulang dengan permulaan gerakan pada fasa rawak relatif kepada jadual bacaan dan buat beberapa larian tanpa gerabak untuk mengira pengesanan palsu. Rakam gelombang rujukan dan kira lintasan yang terlepas atau dikira dua kali. Ulang ketika nod menghantar data, kemudian bandingkan sela sebenar dan jumlah sampel pada denyut terpendek. Terbitkan kiraan, bukan semua sampel, misalnya sekali sesaat; kadar sampel dan kadar penghantaran tidak perlu sama.
+
+Simpan contoh jejak mentah bersama unit, sela sebenar dan keadaan cahaya seperti dalam [panduan validasi data sensor IoT](/blog/data-sensor-iot-timestamp-unit-validasi). Pilih kadar terendah yang memenuhi sasaran pengesanan yang dipersetujui dalam semua keadaan yang dicuba. Jika kelajuan gerabak meningkat atau jarak LED berubah, semak semula denyut rujukan sebelum menggunakan keputusan lama.

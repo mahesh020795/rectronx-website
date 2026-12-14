@@ -1,0 +1,32 @@
+---
+title: "Projek IoT Log Kitaran Pintu Kabinet dengan Suis Hall"
+excerpt: "Kira kitaran lengkap pada kabinet olok-olok, simpan rekod ketika Wi-Fi putus dan semak jumlah sejak servis melalui papan pemuka."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Suis Hall dan magnet pada kabinet mini berengsel"
+---
+
+Pemegang dan engsel kabinet latihan digunakan berkali-kali antara dua pemeriksaan. Selepas bengkel ditutup, penyelia hendak melihat jumlah penggunaan sejak servis terakhir tanpa membuka kabinet atau membaca log melalui kabel. Bina kabinet olok-olok untuk menunjukkan bagaimana **satu kitaran lengkap** direkod dan dipulihkan selepas rangkaian terputus. Berbeza daripada [tutorial suis Reed yang menumpukan kiraan bukaan dan lantunan](/blog/kira-peristiwa-pintu-suis-reed), projek ini menghasilkan rekod penyelenggaraan yang boleh disemak dari komputer lain. Ia tidak mengawal kunci atau mengenal pasti pengguna.
+
+## Tentukan bila satu kitaran selesai
+
+Pasang magnet kecil pada sisi daun pintu dan suis Hall digital DRV5033 pada bingkai kabinet mini. Gunakan papan penyesuai untuk pakej sensor jika perlu, ESP32 berkuasa USB dan modul microSD yang serasi dengan logik 3.3 V. [Helaian data DRV5033 daripada Texas Instruments](https://www.ti.com/lit/ds/symlink/drv5033.pdf) menyatakan bahawa keluarannya jenis salir terbuka dan menjadi rendah apabila medan magnet mencukupi. Bekalkan sensor pada 3.3 V dengan bumi bersama, tambah kapasitor nyahganding mengikut helaian data dan tarik naik talian keluaran ke 3.3 V. Lekatkan magnet supaya tidak beralih apabila pintu ditutup.
+
+Terima setiap keadaan hanya selepas stabil selama 100 ms sebagai tetapan awal. Urutan tutup, buka, kemudian tutup menambah satu; membiarkan pintu terbuka belum melengkapkan kitaran. Ketika ESP32 dihidupkan, ambil bacaan stabil sebagai keadaan awal. Jika pintu sudah terbuka, penutupan pertama hanya menyediakan titik mula. Semak juga sama ada pintu yang tertutup boleh digoyang tanpa menukar keluaran secara berterusan. Penapis masa tidak membetulkan pemasangan yang meletakkan magnet tepat di ambang pengesanan.
+
+## Simpan dahulu, hantar apabila talian pulih
+
+Tulis satu rekod ke microSD bagi setiap kitaran lengkap, dengan ID kabinet dan nombor urutan unik yang tidak diulang selepas but semula. Sertakan cap masa jika jam sudah disegerakkan; jika tidak, tandakan masa sebagai tidak diketahui. Hantar rekod mengikut urutan melalui Wi-Fi ke pelayan HTTP setempat. Pelayan mengesahkan penerimaan hanya selepas menyimpan rekod ke SQLite. Gunakan ID kabinet dan nombor urutan sebagai kunci unik: jika balasan hilang, penghantaran semula tidak menambah jumlah dua kali. [Panduan baris gilir luar talian](/blog/reka-baris-gilir-telemetri-luar-talian) menerangkan beza antara berjaya menghantar dengan berjaya menyimpan.
+
+Pada papan pemuka, catat bacaan terkumpul apabila demo servis dibuat dan paparkan beza daripada titik itu tanpa memadam sejarah. Benarkan penandaan servis hanya ketika kabinet dalam talian dan baris gilir sudah diselaraskan. Ketika terputus, papan pemuka menunjukkan masa kemas kini terakhir dan jumlah terakhir disahkan. Hadkan baris gilir demo kepada 100 rekod belum disahkan. Jika penuh atau kad gagal menulis, nyalakan LED ralat, hentikan penerimaan rekod baharu dan jangan dakwa kiraan lengkap untuk tempoh itu. Peranti juga tidak boleh melihat kitaran sewaktu bekalan USB terputus.
+
+## Buktikan jumlah selepas sambung semula
+
+Buat 30 kitaran dengan semakan manual: sepuluh dalam talian, 15 semasa Wi-Fi diputuskan dan lima selepas tersambung semula. Tahan pintu terbuka selama 20 saat pada satu giliran dan pastikan jumlah tidak berubah sehingga ditutup. Dalam 30 saat selepas Wi-Fi kembali, kesemua 15 rekod tertunda mesti muncul tepat sekali; jumlah akhir mesti 30. Hantar semula satu rekod sengaja dan semak jumlah tidak berubah.
+
+**Contoh hipotetikal:** Jumlah sebelum servis ialah 120. Tiga puluh kitaran ujian kemudian membawa jumlah terkumpul ke 150, manakala paparan sejak servis menunjukkan 30. Ambang pemeriksaan demo 25 hanya penanda untuk menguji paparan, bukan selang servis sebenar.
+
+## Soalan Lazim
+
+**Bolehkah kiraan ini menentukan engsel perlu diganti?** Tidak. Kiraan menunjukkan kekerapan penggunaan, bukan kelonggaran atau kehausan. Gunakannya untuk memilih bila hendak memeriksa model kabinet; keputusan servis tetap memerlukan pemeriksaan fizikal.

@@ -1,0 +1,32 @@
+---
+title: "Projek IoT Pemantauan Trend Bunyi di Ruang Belajar"
+excerpt: "Ringkaskan isyarat mikrofon MEMS I2S pada ESP32 untuk membandingkan perubahan bunyi tanpa menyimpan rakaman."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Mikrofon INMP441 dan pembesar suara ujian di meja belajar"
+---
+
+Dalam satu sesi belajar, kerusi yang diseret sekali dan kipas yang berbunyi sepanjang sesi boleh menghasilkan puncak bacaan yang sama. Paparan puncak sahaja tidak membantu pelajar membezakan bunyi sekejap daripada perubahan yang berterusan. Prototaip ini memaparkan trend relatif pada satu kedudukan tetap. Demo menggunakan ruang kosong dan bunyi ujian, bukan perbualan. Ia tidak menghasilkan rakaman, tidak mengenal pasti sumber bunyi dan tidak menilai pematuhan kepada had hingar.
+
+## Apa yang dibaca, apa yang terus dibuang
+
+Pasang modul mikrofon MEMS INMP441 pada pemegang kecil bersama ESP32 berkuasa USB. Pastikan lubang bunyi di bawah komponen tidak tertutup penyangga atau pita. Gunakan 3.3 V, bumi sepunya dan wayar pendek. ESP32 membekalkan jam bit dan pemilih slot kepada mikrofon; talian data bergerak dari mikrofon ke ESP32. Tetapkan pin L/R mengikut slot yang dibaca. [Helaian data TDK InvenSense](https://product.tdk.com/system/files/dam/doc/product/sw_piezo/mic/mems-mic/data_sheet/inmp441.pdf#page=11) menerangkan keluaran I2S 24 bit dalam bingkai dengan dua slot 32 bit. Jangan tafsir kesemua 32 bit slot sebagai sampel sah. Gunakan perintang tarik turun 100 kΩ pada talian data seperti dalam litar rujukan; untuk ujian cabut modul, pastikan perintang kekal pada sisi ESP32 supaya input tidak terapung.
+
+Pada kadar 16 kHz, proses satu tetingkap penuh setiap saat. Tolak purata sampel tetingkap, kemudian kira punca min kuasa dua (RMS) daripada sampel yang telah dipusatkan. Gunakan pengumpulan yang cukup lebar untuk mengelak limpahan ketika mengkuasa duakan sampel. Kekalkan hanya RMS dan bendera kualiti; buang sampel mentah daripada penimbal selepas diproses. Jangan tulis sampel mentah ke storan, port bersiri atau rangkaian.
+
+Ambil median RMS daripada 30 tetingkap sah semasa ruang ujian senyap sebagai garis dasar. Untuk setiap blok lima saat, kira median daripada lima RMS dan bahagikan dengan garis dasar yang sama. Bacaan 1.0 bermaksud setara dengan garis dasar susunan itu. Tiada pemberat frekuensi atau rujukan tekanan bunyi dalam pengiraan ini. Label paksi `indeks relatif`, bukan dBA. Catat versi garis dasar jika kedudukan mikrofon atau konfigurasi berubah.
+
+## Bezakan senyap daripada data hilang
+
+ESP32 hantar indeks lima saat, nombor urutan dan status melalui HTTP pada Wi-Fi makmal. Pelayan komputer riba menyimpan ringkasan itu dalam SQLite dan memaparkan carta dengan garisan rujukan 1.0. [Panduan visual dashboard pelajar](/blog/tips-reka-dashboard-projek-pelajar) membantu memilih paparan yang masih boleh dibaca semasa demo. Jika tetingkap tidak lengkap, semua sampel sifar atau isyarat terpotong pada had digital, hantar status tidak sah tanpa indeks. Jika garis dasar sifar, hentikan pengiraan. Apabila Wi-Fi terputus, carta meninggalkan sela dan menanda nilai terakhir lapuk selepas 15 saat, bukan menggantikannya dengan sifar.
+
+## Uji tiga tetapan tanpa mengubah kedudukan
+
+Letakkan pembesar suara berkuasa bateri pada jarak 50 cm dan tandakan kedudukannya. Mainkan nada ujian yang sama pada tiga tetapan volum sederhana, 30 saat setiap tetapan. Abaikan blok pertama selepas pertukaran dan bandingkan median lima blok berikutnya. Ulang dua kali dalam turutan berbeza. Sasaran: median naik pada setiap kenaikan tetapan dalam kedua-dua ulangan, tanpa blok tidak sah. Putuskan sambungan mikrofon dalam ujian berasingan dan semak status tidak sah dalam 10 saat; gunakan [panduan ujian sebelum viva](/blog/cara-uji-projek-iot-sebelum-viva-pat) untuk merekod jangkaan dan pemerhatian berasingan.
+
+**Contoh hipotesis, bukan hasil ujian:** Indeks 1.3, 2.1 dan 3.0 memenuhi syarat turutan untuk satu ulangan. Ia membandingkan tiga keadaan bagi susunan yang sama, bukan tahap bunyi mutlak.
+
+## Soalan lazim: Adakah indeks dua bermaksud bunyi dua kali lebih kuat?
+
+Tidak. Ia bermaksud nisbah amplitud RMS digital kepada garis dasar ialah dua. Persepsi kuat bunyi turut bergantung pada frekuensi dan keadaan mendengar, jadi indeks ini tidak mengukur persepsi tersebut.

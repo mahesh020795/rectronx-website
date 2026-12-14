@@ -1,0 +1,32 @@
+---
+title: "Projek IoT Jejak Stok Komponen dalam Satu Bekas dengan HX711"
+excerpt: "Anggar baki satu jenis komponen daripada jisim seunit yang diukur, dan semak pada papan pemuka bila stok perlu ditambah."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Bekas komponen tembaga di atas pelantar timbang dengan modul HX711"
+---
+
+Bekas nat di bengkel nampak masih berisi, tetapi pelajar yang hendak memasang sepuluh kit perlu tahu sama ada sekurang-kurangnya sepuluh nat masih ada. Menimbang bekas lebih cepat daripada mengosongkannya untuk mengira satu per satu. Projek ini membina satu stesen untuk **satu bekas dan satu jenis nat daripada kelompok yang sama**, dengan julat demo 0 hingga 60 unit. Hasilnya ialah anggaran baki, bukan rekod siapa yang mengambil barang. Abaikan inventori berbilang bekas dan pesanan pembelian automatik.
+
+## Ukur gram dahulu, kemudian unit
+
+Pasang bekas pada pelantar tegar di hujung aktif sel beban jenis palang 1 kg. Ikut arah daya dalam lukisan pemasangan, semak bahawa beban kasar bekas, pelantar dan 60 nat masih di bawah kapasiti, dan pastikan pelantar tidak bergesel dengan tapak. Gunakan ESP32 berkuasa USB dan modul HX711 dengan antara muka digital serasi 3.3 V. Sahkan pin pengujaan dan isyarat jambatan daripada dokumen sel beban; jangan meneka daripada warna wayar. [Helaian data HX711 oleh Avia](https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf) menerangkan input beza jambatan dan antara muka digitalnya. Resolusi ADC tidak menentukan ketepatan kiraan.
+
+Buat tara dengan bekas kosong, tentukur skala menggunakan pemberat yang diketahui, kemudian semak dengan pemberat lain yang tidak digunakan semasa penentukuran. [Panduan penentukuran sensor](/blog/arduino-sensor-calibration-student-projects) membantu membezakan dua langkah ini. Kira 20 nat dengan tangan dan bahagi jisim bersihnya dengan 20. Ulang dengan dua kumpulan lain; gunakan jumlah jisim ketiga-tiga kumpulan dibahagi 60. Simpan hasilnya mengikut kelompok stok. Perbezaan purata antara kumpulan ialah petunjuk awal bahawa anggaran mungkin tersasar apabila bekas hampir penuh.
+
+Selepas pelantar stabil, bahagi jisim bersih dengan jisim purata seunit dan bundarkan kepada integer terdekat. Uji dahulu sama ada menambah satu nat menghasilkan perubahan yang boleh dibezakan daripada hingar dan hanyutan. Jika tidak, baiki pemasangan atau pilih komponen yang lebih berat. [Ujian creep sel beban](/blog/ujian-creep-sel-beban-hx711) berguna apabila kiraan berubah walaupun tiada barang dialihkan. Jangan buat tara automatik setiap kali papan dihidupkan: bekas mungkin sudah berisi.
+
+## Paparan yang boleh digunakan sebelum bengkel
+
+ESP32 mengambil median satu saat dan menahan kemas kini ketika pelantar bergoyang. Selepas tiga tetingkap berturut-turut memberikan anggaran unit yang sama dan sebaran jisim dalam setiap tetingkap kurang daripada suku jisim seunit, peranti menghantar jisim, anggaran, versi penentukuran dan status melalui Wi-Fi ke titik akhir HTTP pada komputer bengkel. Komputer menyimpan rekod dalam SQLite dan memaparkan sejarah serta label “tambah stok” apabila baki di bawah sepuluh. Hantar juga status berkala walaupun stok tidak berubah. Selepas 15 saat tanpa kemas kini, papan pemuka menandakan bacaan terakhir sebagai lapuk, bukan kosong. Jika bacaan gagal atau di luar julat yang diuji, papar “semak bekas” dan jangan keluarkan anggaran baharu.
+
+## Uji keputusan yang penting
+
+Minta rakan menyediakan 20 susunan tanpa memberitahu bilangannya, termasuk bekas kosong, 9, 10 dan 60 unit. Masukkan kes dengan nat bertumpu di satu sudut. Sasarkan sekurang-kurangnya 19 daripada 20 anggaran tepat, dengan semua ujian 9 dan 10 unit berada pada sisi ambang yang betul. Selepas setiap pertukaran, sasarkan paparan stabil dalam lima saat pada rangkaian demo. Putuskan Wi-Fi dan semak bahawa label lapuk muncul tanpa amaran stok palsu.
+
+**Contoh hipotetikal:** Jika 60 nat rujukan berjisim 192 g, anggaran seunit ialah 3.2 g. Bacaan bersih 28.9 g memberi 9 unit selepas pembundaran dan mencetuskan label tambah stok. Bacaan 32.1 g memberi 10 unit, jadi label itu padam.
+
+## Soalan Lazim
+
+**Bolehkah dua jenis nat berkongsi bekas jika kedua-duanya sudah ditimbang?** Tidak untuk kaedah ini. Jisim keseluruhan tidak memberitahu campuran yang menghasilkan bacaan itu. Asingkan jenis komponen; timbang semula sampel apabila kelompok nat ditukar.

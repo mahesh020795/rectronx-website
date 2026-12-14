@@ -1,0 +1,32 @@
+---
+title: "Sistem IoT Ujian Rintangan Penapis Habuk Demo dengan Beza Tekanan"
+excerpt: "Bandingkan kaset penapis bersih dengan kaset yang mempunyai beban tiruan pepejal, tanpa menyebarkan habuk atau serbuk."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Penapis berlipat dalam saluran demo dengan tiub pengukuran tekanan"
+---
+
+Penapis yang nampak serupa dari luar boleh memberikan rintangan aliran yang berbeza. Masalah untuk demo pelajar ialah meniru penapis yang sudah sarat tanpa menabur habuk ke dalam aliran kipas. Gunakan dua kaset daripada bahan penapis bersih yang sama. Pada satu kaset, tutup sebahagian muka penapis dengan kepingan plastik pepejal yang dikapit kemas. Kaset kedua ini ialah simulasi beban, bukan penapis yang diuji dengan zarah. MVP merekodkan beza tekanan merentasi setiap kaset dan menunjukkan sama ada dua keadaan dapat dibezakan.
+
+## Bina pemegang yang boleh ditukar tanpa laluan pintas
+
+Gunakan saluran meja lutsinar, pemegang kaset dengan gasket, kipas USB 5 V berjeriji dan dua sadapan tekanan pada dinding, masing-masing sebelum dan selepas kaset. Pasang kepingan yang menutup kira-kira satu pertiga muka kaset simulasi. Kapit kepingan pada bingkai supaya ia tidak bergerak atau tertarik ke arah kipas. Matikan kipas setiap kali menukar kaset. Jangan guna penapis terpakai, habuk, tepung atau aerosol. Semua ujian menggunakan udara bilik pada tekanan rendah, dan kedua-dua hujung laluan udara kekal terbuka.
+
+Sambungkan tiub hulu dan hilir kepada Sensirion SDP810-125Pa mengikut orientasi port dalam [helaian data SDP8xx](https://sensirion.com/en/media/documents/90500156/6167E43B/Sensirion_Differential_Pressure_Datasheet_SDP8xx_Digital.pdf). Gunakan ESP32 dan bas I2C dengan bekalan serta tarik naik 3.3 V. Semak perintang pada modul sebelum menambah yang baharu; [panduan tarik naik I2C selari](/blog/i2c-kira-pull-up-selari) menerangkan kesannya. Kipas mengambil kuasa USB, bukan arus daripada pin ESP32. Periksa sifar dengan menyamakan tekanan pada kedua-dua port sebelum memulakan sesi, dan sambung semula tiub tanpa mengubah kedudukan sadapan.
+
+## Rekod keadaan kaset, bukan sekadar angka Pa
+
+ESP32 mengambil sampel pada 5 Hz dan menghantar median sesaat melalui Wi-Fi setempat ke pelayan HTTP pada komputer riba. Pelayan menyimpan rekod SQLite dengan ID percubaan, ID kaset, tetapan kipas, masa sampel dan beza tekanan dalam Pa. Pada papan pemuka, asingkan titik bacaan bagi setiap kaset dan tambah garis median bagi setiap percubaan. Isi label kaset sebelum kipas dihidupkan supaya data semasa pertukaran tidak tersalah kumpulan. Tetapan kipas yang sama membantu perbandingan, tetapi tidak menjamin kadar aliran yang sama apabila rintangan berubah. Labelkan keputusan sebagai beza tekanan pada persediaan demo, bukan ukuran mutlak rintangan bahan.
+
+## Ulang pertukaran untuk menguji kesan pemasangan
+
+Jalankan lima pasangan percubaan dan selang-selikan kaset yang diuji dahulu. Selepas setiap pemasangan, hidupkan kipas pada tetapan yang sama, tunggu 10 saat dan rekod 20 saat berikutnya. Pasang semula kaset bersih antara pasangan; jika mediannya berubah besar, periksa gasket dan sambungan tiub. Sasaran penerimaan: sekurang-kurangnya empat pasangan menunjukkan median kaset simulasi sekurang-kurangnya 5 Pa lebih tinggi daripada kaset bersih, dan julat lima median kaset bersih tidak melebihi 3 Pa. Rekodnya boleh disusun mengikut [pelan ujian projek elektronik](/blog/pelan-ujian-projek-akhir-tahun-elektronik).
+
+**Contoh hipotesis, bukan hasil ujian:** satu pasangan memberikan 9 Pa untuk kaset bersih dan 17 Pa untuk kaset simulasi. Beza 8 Pa melepasi sasaran pasangan itu. Jika median bersih berulang antara 8 dan 14 Pa, julat 6 Pa pula gagal; semak pemasangan sebelum membuat kesimpulan.
+
+Jika CRC gagal atau bacaan melampaui julat sensor, hentikan penilaian percubaan dan kekalkan sebab kegagalan dalam log. Jika komputer riba tidak menerima rekod, tandakan jurang pada graf dan ulang percubaan yang tidak mempunyai tetingkap lengkap. Nilai rendah yang sah secara elektronik masih boleh berpunca daripada udara memintas kaset, jadi periksa gasket sebelum melabelkan keadaan.
+
+## Soalan lazim: Bolehkah nilai Pa ini menentukan bila penapis sebenar perlu diganti?
+
+Tidak. Kepingan pepejal hanya meniru sekatan aliran, bukan cara habuk berkumpul. Ujian ini tidak mengukur kecekapan penapisan, jisim habuk atau had servis. Ambang 5 Pa membezakan dua kaset demo sahaja.

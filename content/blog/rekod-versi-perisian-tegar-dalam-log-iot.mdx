@@ -1,0 +1,28 @@
+---
+title: "Rekod Versi Perisian Tegar dan Tetapan Sensor dalam Log IoT"
+excerpt: "Padankan setiap bacaan dengan binaan yang sedang berjalan dan salinan tetapan sensor yang berkuat kuasa supaya analisis boleh diulang."
+category: "Build Guides"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Dua nod ESP32 berlabel, sensor cahaya dan komputer dengan log siri"
+---
+
+Dua kumpulan menguji sensor cahaya pada rak anak pokok di bawah lampu meja. Log kedua-duanya tertulis “v1.2”, tetapi satu nod menggunakan purata lapan sampel, manakala satu lagi melaporkan bacaan tunggal. Jika graf kelihatan lebih licin, versi pada label tidak cukup untuk membezakan kesan lampu, tetapan sensor dan kod. Yang diperlukan ialah rekod tentang binaan yang benar-benar berjalan dan tetapan yang digunakan ketika setiap bacaan dijana.
+
+## Asingkan identiti binaan daripada tetapan yang boleh berubah
+
+Pada permulaan setiap sesi but, rekod ID nod, ID sesi but, ID binaan dan versi skema log. Bagi ESP-IDF, [dokumentasi format imej aplikasi](https://docs.espressif.com/projects/esp-idf/en/v5.2/esp32/api-reference/system/app_image_format.html) menerangkan perihal aplikasi yang boleh dibaca melalui `esp_app_get_description()`, termasuk versi projek, versi ESP-IDF dan `app_elf_sha256`. Hash tersebut merujuk kepada fail ELF aplikasi, bukan hash fail binari yang dimuat naik. Jika mengarkibkan fail binari, kira dan labelkan hash binari secara berasingan.
+
+Simpan satu manifes bagi setiap binaan. Kaitkan ID binaan dengan fail binari, komit Git, versi alat binaan dan kebergantungan, sasaran papan serta tetapan binaan berkuat kuasa. Jika pokok kerja belum bersih, komit sahaja tidak mewakili sumber sebenar; simpan salinan perubahan atau bina daripada semakan bersih. [Panduan sistem binaan ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/v5.2/esp32/api-guides/build-system.html) membezakan konfigurasi projek daripada fail nilai lalai. Arkibkan konfigurasi yang digunakan, bukan hanya fail lalai. Jangan masukkan kata laluan atau kunci ke dalam log dan manifes yang dikongsi.
+
+## Ikat tetapan kepada saat bacaan diambil
+
+Untuk setiap konfigurasi berkuat kuasa, simpan satu salinan yang tidak ditulis ganti: jenis dan ID sensor, tempoh sampel, mod pengukuran, unit, saiz tetingkap purata serta ID kalibrasi jika berkenaan. Beri salinan itu ID seperti `C17`. Pada setiap bacaan, simpan ID konfigurasi bersama ID nod, sesi but dan nombor urutan. Jika tetapan berubah semasa nod berjalan, aktifkan ID baharu bersama tetapan baharu, pada sempadan sampel yang jelas. Kosongkan penuras yang masih mengandungi bacaan lama atau tandakan tempoh peralihannya. Beri label pada rekod ketika diambil, bukan ketika dihantar daripada baris gilir.
+
+Contoh andaian: nod N02 dengan binaan B043 menggunakan C17 hingga urutan 119. C17 mengambil bacaan setiap 100 ms dan melaporkan satu bacaan mentah sebagai kiraan ADC. Mulai urutan 120, C18 masih mengambil sampel setiap 100 ms, tetapi urutan 120 menandakan sampel pertama bagi purata blok lapan sampel. Rekod purata hanya lengkap selepas sampel 127; simpan julat urutan 120–127, dan nyatakan sama ada cap masa merujuk permulaan atau akhir blok. Walaupun rekod 119 dihantar selepas C18 aktif, ia kekal C17. Panduan [tetapan kalibrasi dalam NVS](/blog/esp32-nvs-simpan-tetapan-kalibrasi) membantu menyimpan tetapan pada nod; salinan konfigurasi dalam arkib diperlukan untuk memahami data lama.
+
+## Beri log kepada rakan yang tidak membuat binaan
+
+Minta rakan mencari binari dan tetapan untuk satu baris tanpa bertanya kepada pembinanya. Dalam ujian latihan, tukar konfigurasi ketika rekod masih beratur, kemudian but semula dan semak bahawa baris lama masih menuju ke salinan lama. Cuba juga membuang satu manifes daripada salinan arkib: alat analisis patut menandakan asal-usul tidak lengkap, bukan meneka versi. Untuk semakan kiraan, masukkan urutan bacaan mentah yang diketahui dan minta rakan mengira semula purata mengikut konfigurasi yang dicatat.
+
+Simpan kedudukan sensor, jarak lampu dan keadaan persekitaran dalam [rekod eksperimen projek IoT](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot). ID binaan dan konfigurasi membantu mengulang analisis atau memasang semula binari yang sama, tetapi tidak menjamin bacaan fizikal serupa atau binaan semula yang sepadan bait demi bait.

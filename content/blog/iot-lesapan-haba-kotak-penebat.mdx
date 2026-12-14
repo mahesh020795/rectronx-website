@@ -1,0 +1,30 @@
+---
+title: "Sistem IoT Perbandingan Lengkung Penyejukan Dua Kotak Penebat"
+excerpt: "Log suhu dua botol serentak dengan DS18B20 untuk membandingkan berapa lama dua kotak mengekalkan kehangatan."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Dua kotak ujian dengan botol air, prob DS18B20 dan papan ESP32"
+---
+
+Dua kotak boleh memberikan suhu akhir yang berlainan hanya kerana salah satu botol bermula lebih panas. Jadi, jangan pilih penebat berdasarkan satu bacaan di hujung demo. Bina perakam IoT dua saluran yang merekodkan lengkung penyejukan sepasang botol secara serentak. Soalan MVP pelajar: dengan kotak, botol dan keadaan permulaan yang sepadan, adakah pelapik penebat menambah masa untuk air turun 5 °C?
+
+## Jadikan bahan pelapik satu-satunya perbezaan sengaja
+
+Pilih dua kotak kadbod bersaiz sama, satu tanpa pelapik dan satu dengan kepingan busa yang menutup dinding serta penutupnya. Masukkan 250 mL air suam daripada bekas yang sama ke dalam setiap botol bertutup yang serupa. Gunakan air suam sekitar 40 °C, bukan air mendidih atau pemanas yang dibiarkan beroperasi. Letak setiap prob pada kedalaman yang sama dalam air tanpa menyentuh dasar atau dinding. Buat laluan kabel yang setara pada kedua-dua penutup dan rapatkan celahnya. Letakkan kotak berjauhan sedikit di atas permukaan yang sama, tanpa cahaya matahari terus atau tiupan kipas.
+
+Gunakan ESP32, dua prob DS18B20 bersarung kalis air yang sesuai untuk rendaman pada bahagian prob sahaja, serta satu sensor suhu bilik di luar kotak. Sensor rujukan itu boleh juga berupa DS18B20 ketiga yang tidak menyentuh meja. [Helaian data DS18B20 daripada Analog Devices](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf) menerangkan alamat unik 1-Wire dan masa penukaran sehingga 750 ms pada resolusi 12 bit. Guna sambungan tiga wayar dengan bekalan 3.3 V dan perintang tarik naik 4.7 kΩ pada talian data untuk bas pendek. Padankan alamat ROM dengan label prob; jangan ikut turutan penemuan peranti. ESP32 dikuasakan bank kuasa USB dan diletakkan di luar kotak di kawasan kering. Tiada sambungan sesalur atau pemanas elektrik dalam prototaip.
+
+## Bandingkan masa, bukan suhu akhir sahaja
+
+Ambil sampel ketiga-tiga saluran setiap 10 saat. Mulakan penukaran bersama, tunggu ia selesai dan semak CRC setiap prob. ESP32 menghantar satu rekod berpasangan melalui Wi-Fi setempat ke aplikasi komputer riba, yang menyimpan CSV dan memaparkan ketiga-tiga lengkung. Simpan ID sesi, masa berlalu, alamat prob dan nilai sah. Paparkan juga masa pertama air mencapai 5 °C di bawah suhu awal salurannya sendiri. Gunakan ambang yang sama untuk kedua-dua kotak. Ikut [panduan merekod data eksperimen](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot) supaya pertukaran prob atau kedudukan tidak hilang daripada nota.
+
+Sebelum ujian, letakkan kedua-dua prob air dalam bekas suam yang sama dan tunggu sehingga bacaan stabil. Sasarkan beza antara prob tidak melebihi 0.5 °C; ini semakan padanan, bukan kalibrasi kepada rujukan makmal. Jalankan tiga sesi maksimum 90 minit, dengan beza suhu permulaan tidak melebihi 0.5 °C. Tukar tempat kotak dan pasangan prob selepas sesi pertama. Kriteria: sekurang-kurangnya 95% rekod berpasangan sah bagi setiap sesi, dan kotak berpelapik mengambil sekurang-kurangnya 20% lebih lama dalam sekurang-kurangnya dua sesi. Jika satu botol belum mencapai ambang, laporkan bahawa masanya melebihi tempoh ujian, bukannya menetapkan minit terakhir sebagai masa ambang.
+
+**Contoh hipotesis, bukan hasil ujian:** masa ambang 25 minit tanpa pelapik dan 33 minit dengan pelapik bermaksud tambahan 32% bagi satu sesi. Itu belum menunjukkan kesan yang berulang.
+
+Jangan gantikan bacaan prob yang hilang dengan suhu terakhir. Paparkan jurang dan jangan kira masa ambang jika jurang meliputi lintasannya. [Panduan diagnosis prob DS18B20](/blog/diagnosis-prob-ds18b20-terputus) menerangkan mengapa kegagalan CRC dan bacaan permulaan 85 °C perlu disiasat. Jika rangkaian terputus, simpan sampel sementara dalam penimbal ESP32 dan tandakan rekod yang gugur jika penimbal penuh.
+
+## Soalan lazim: Boleh kira nilai kekonduksian penebat?
+
+Tidak dengan persediaan ini. Lengkung merangkumi kehilangan haba melalui dinding, celah penutup dan laluan kabel. Laporkan prestasi dua pemasangan lengkap pada keadaan ujian, bukan sifat bahan secara berasingan.

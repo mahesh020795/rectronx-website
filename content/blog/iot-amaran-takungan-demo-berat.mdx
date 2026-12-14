@@ -1,0 +1,32 @@
+---
+title: "Projek IoT Amaran Isipadu Takungan Demo dengan Timbangan"
+excerpt: "Anggar isipadu air daripada jisim bersih sebuah takungan meja tanpa menyentuhkan sensor pada air, kemudian pantau amaran isi semula."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Takungan air lutsinar di atas pelantar sel beban dengan HX711"
+---
+
+Takungan lutsinar mudah diperiksa apabila semua orang berada di meja demo. Selepas pelajar beralih ke komputer, mereka mungkin terlepas saat baki air menghampiri tanda isi semula. Projek ini menimbang **satu takungan air biasa antara 0 dan 1 liter** dan menghantar anggaran isipadu ke papan pemuka. Air dituang dan dikeluarkan secara manual. Berbeza daripada [projek tangki ultrasonik dengan kawalan pam](/blog/tangki-air-pintar-esp32-sensor-ultrasonik-pam), sistem ini tidak mengukur jarak ke permukaan, tidak melaporkan tinggi air dan tidak menggerakkan pam.
+
+## Letak sempadan yang jelas antara air dengan litar
+
+Gunakan bekas plastik 1 liter dengan penutup dan pelantar pada sel beban palang 3 kg. Pastikan pelantar, bekas, penutup dan air bersama-sama berada di bawah had sel. Skru hujung tetap pada tapak yang kukuh; pelantar dan bekas tidak boleh menyentuh rangka atau dulang tadahan. Letakkan dulang di bawah pemasangan tanpa menyokong pelantar dan letakkan ESP32 serta modul HX711 di luar kawasan percikan. Guna USB untuk kuasa dan padankan aras digital HX711 dengan GPIO 3.3 V. [Helaian data HX711 oleh Avia](https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf) menunjukkan antara muka untuk jambatan sel beban. Sensor berada di luar bekas dan tidak bersentuhan dengan air.
+
+Tara dengan bekas dan penutup yang akan digunakan semasa ujian. Tentukur skala dengan jisim rujukan dan semak selepas bekas kosong diletakkan semula. Anggarkan isipadu dengan membahagi jisim bersih dalam gram dengan ketumpatan air dalam g/mL. Untuk demo air biasa pada suhu bilik, gunakan kira-kira 1.0 g/mL dan laporkan bahawa ini penghampiran. Titik tara berubah jika penutup ditanggalkan; titisan yang tertinggal di luar bekas turut menambah jisim. [Panduan ujian creep HX711](/blog/ujian-creep-sel-beban-hx711) boleh digunakan jika nilai berubah perlahan walaupun bekas tidak disentuh.
+
+## Papar amaran tanpa berkedip dekat ambang
+
+Selepas menuang, tunggu sehingga sampel stabil. ESP32 mengambil median berjeda satu saat, kemudian menghantar isipadu anggaran, jisim bersih, status dan masa sampel melalui Wi-Fi ke perkhidmatan HTTP pada komputer demo. SQLite menyimpan sejarah bacaan dan masa perubahan status. Pada dashboard, hidupkan label “isi semula” selepas lima bacaan stabil berturut-turut di bawah 250 mL dan padamkan selepas lima bacaan stabil berturut-turut melebihi 300 mL. Di antara kedua-duanya, kekalkan keadaan sebelumnya; ini mengelakkan pertukaran label apabila bacaan berayun di sekitar satu sempadan.
+
+Jika bekas diangkat atau HX711 tidak menjawab, hantar status “ukuran tidak sah” dan hentikan penilaian ambang. Apabila sambungan hilang lebih daripada 15 saat, tunjukkan bacaan terakhir sebagai lapuk. Kedua-dua keadaan berbeza daripada bekas yang masih berada di atas timbangan tetapi kosong.
+
+## Semak isipadu dan kekalkan arah ujian
+
+Gunakan silinder penyukat untuk menyediakan 0, 200, 500 dan 900 mL. Ulang setiap titik tiga kali selepas bekas stabil; sasarkan ralat mutlak maksimum 25 mL pada semua titik. Untuk amaran, turun dari 350 ke 200 mL, naik ke 275 mL, kemudian melebihi ambang padam dengan 350 mL. Pada rangkaian normal, sasarkan perubahan amaran dalam lapan saat selepas bacaan stabil di luar jalur ambang, dan tiada pertukaran pada 275 mL. Angkat bekas dan pastikan paparan menunjukkan ukuran tidak sah, bukan amaran takungan kosong.
+
+**Contoh hipotetikal:** Jisim bersih 218 g memberikan anggaran 218 mL. Selepas lima bacaan di bawah 250 mL, amaran muncul. Tambahan air sehingga bacaan 282 mL belum memadamkannya. Pada 330 mL yang stabil selama lima bacaan, amaran padam.
+
+## Soalan Lazim
+
+**Adakah bentuk bekas perlu dimasukkan dalam pengiraan?** Tidak untuk isipadu daripada jisim, asalkan seluruh beban disokong pelantar dan ketumpatan diketahui. Bentuk bekas diperlukan jika isipadu itu hendak ditukar kepada tinggi permukaan air.

@@ -1,0 +1,34 @@
+---
+title: "Projek IoT Tolok Hujan Jungkit untuk Model Saliran Meja"
+excerpt: "Kalibrasi isipadu setiap jungkitan dengan air sukatan, kemudian semak anggaran hujan setara pada dua kadar tuangan."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Corong, bekas jungkit dan silinder penyukat di atas dulang"
+---
+
+Apabila air masuk ke corong, ESP32 hanya menerima satu denyut setiap kali bekas kecil di bawahnya terjungkit. Tanpa mengetahui isipadu yang diwakili oleh denyut itu, angka pada carta belum membawa makna. Untuk model saliran meja, tugas pelajar ialah menentukan isipadu setiap jungkitan dan menyemak sama ada faktor itu masih berguna apabila kadar tuangan berubah. Air keluar ke dulang; projek tidak mengukur paras dalam longkang dan tidak memberi amaran banjir.
+
+## Asingkan laluan air daripada litar
+
+Letakkan corong bermulut bulat di atas bekas dua ruang yang berayun pada paksi. Setiap kali satu ruang menjungkit, ruang itu mengosongkan air ke dulang dan ruang sebelah mula mengisi. Pasang magnet dan suis reed supaya setiap ayunan menghasilkan satu penutupan seketika, bukan suis yang kekal tertutup pada satu hujung. Uji gerakan ini dahulu tanpa air, dan pastikan tapak mendatar dengan aras gelembung.
+
+Sambung suis reed jenis sentuhan kering antara GPIO dan bumi, dengan perintang tarik naik 10 kΩ ke 3.3 V. Gunakan ESP32 berkuasa USB daripada bank kuasa di bahagian meja yang kering. Tinggikan papan, jauhkan penyambung daripada laluan tumpahan dan matikan kuasa sebelum melaras bahagian yang basah. Gunakan [panduan suis reed untuk kiraan peristiwa](/blog/kira-peristiwa-pintu-suis-reed) untuk menyemak perangkap kiraan berganda. Terima satu peristiwa per penutupan stabil dan hanya sedia semula selepas suis dibuka stabil; pilih tempoh penapis daripada log ujian ayunan tangan.
+
+## Cari faktor jungkitan, kemudian bekukan nilainya
+
+Ukur diameter dalaman mulut corong untuk mendapatkan luas tadahan `A = π × (diameter / 2)²`. Rujukan ialah mulut corong, bukan luas bekas jungkit. Sukat air dengan silinder penyukat. Mulakan dengan ruang yang kosong, permukaan yang sudah dibasahkan dan kedudukan awal yang sama. Tuang perlahan, kira jungkitan secara manual, kemudian ukur baki yang belum menyebabkan jungkitan, termasuk air yang tertahan dalam corong jika ada. Bahagikan isipadu masuk selepas ditolak baki dengan bilangan jungkitan lengkap. Ulang pada kadar perlahan sekurang-kurangnya tiga kali sebelum memilih faktor purata.
+
+Kaedah menyemak kerataan alat dan menuang isipadu diketahui secara perlahan berpandukan [prosedur semakan Campbell Scientific](https://us.campbellsci.com/faqs?v=499). Bilangan jungkitan dalam dokumen itu khusus untuk model pengeluar, bukan sasaran prototaip. Untuk model sendiri, anggaran hujan dalam milimeter ialah `bilangan jungkitan × mL setiap jungkitan × 10 / luas dalam cm²`. Simpan faktor itu bersama tarikh dan keadaan ujian dalam [log eksperimen](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot).
+
+## Semak kiraan dan isipadu secara berasingan
+
+ESP32 hantar jumlah jungkitan sejak permulaan sesi setiap dua saat melalui HTTP pada Wi-Fi makmal. Komputer riba menyimpan jumlah, faktor kalibrasi dan masa penerimaan dalam SQLite, lalu memaparkan carta terkumpul untuk sesi tersebut. Jika kemas kini berhenti selama 10 saat, tandakan data lapuk; jumlah boleh melompat selepas sambungan pulih, tetapi jangan reka masa setiap jungkitan. Selepas but semula, buka sesi baharu. Jika input kekal tertutup melebihi dua saat, tandakan kemungkinan suis tersekat. Tiada denyut pula boleh bermaksud tiada tuangan atau aliran tersumbat; sistem tidak boleh membezakannya sendiri.
+
+Dengan faktor yang sudah dibekukan, buat tiga tuangan baharu setiap satu pada 20 dan 40 mL seminit. Pilih isipadu yang dijangka menghasilkan sekurang-kurangnya 20 jungkitan setiap cubaan. Kriteria lulus: kiraan GPIO sepadan dengan kiraan manual dalam keenam-enam cubaan, dan isipadu anggaran berada dalam 10% daripada isipadu masuk selepas ditolak baki. Jika hanya kadar laju gagal, semak percikan dan kehilangan air semasa ayunan sebelum mengubah kod.
+
+**Contoh hipotesis, bukan hasil ujian:** Dengan faktor 4 mL dan luas 80 cm², 20 jungkitan memberikan 80 mL atau 10 mm hujan setara. Jika 84 mL dituangkan dan 4 mL masih berbaki, bandingkan anggaran dengan 80 mL.
+
+## Soalan lazim: Bolehkah saya tukar corong selepas kalibrasi?
+
+Boleh, tetapi ukur luas mulut baharu dan ulang ujian pada dua kadar. Corong lain boleh mengubah cara air masuk ke bekas; menukar luas dalam formula sahaja tidak menyemak kesan mekanikal itu.

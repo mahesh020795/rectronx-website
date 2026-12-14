@@ -1,0 +1,26 @@
+---
+title: "Banding MQTT dan HTTP apabila Sambungan Wi-Fi Terputus-putus"
+excerpt: "Rancang ujian telemetri dengan larian Wi-Fi stabil dan terputus-putus, kemudian bezakan rekod lewat, hilang dan berganda."
+category: "Build Guides"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "ESP32 berkuasa USB, penghala Wi-Fi dan komputer pelayan telemetri"
+---
+
+Untuk penghitung keluar masuk blok kayu di meja demonstrasi, soalan penting bukan “protokol mana paling laju?” tetapi “adakah cukup rekod tiba sebelum paparan kiraan dianggap lapuk?” Bandingkan dua pelaksanaan pada ESP32 yang sama: MQTT 5 dengan QoS 1 dan HTTP POST dengan cubaan semula. Gunakan penjana rekod tiruan menggantikan sensor supaya kedua-dua pelaksanaan mendapat urutan peristiwa yang sama walaupun pautan terputus.
+
+## Rancang empat keadaan, bukan satu perlumbaan
+
+Jalankan broker, pelanggan langganan dan pelayan HTTP pada komputer yang sama, disambung dengan Ethernet ke titik capaian latihan. Rekodkan satu peristiwa sesaat selama 120 saat, dengan saiz muatan dan format ID yang sama serta had baris gilir 30 rekod. Gunakan laluan penyimpanan yang sama selepas penerimaan. Nyatakan pustaka, polisi sesi MQTT, had mesej belum diakui, penggunaan semula sambungan HTTP, masa tunggu dan polisi cuba semula. Tetapkan HTTP untuk membalas berjaya selepas rekod diterima oleh stor; pengakuan MQTT daripada broker belum bermaksud pelanggan langganan sudah menyimpan rekod.
+
+Uji setiap pelaksanaan dengan Wi-Fi stabil dan dengan radio titik capaian latihan dimatikan selama lapan saat pada masa yang dijadualkan, misalnya selepas saat ke-40 dan ke-80. Gunakan titik capaian milik sendiri pada rangkaian terpencil, tanpa mengganggu rangkaian kelas. Log bila radio dihidupkan semula dan bila nod benar-benar bersambung kerana waktu itu boleh berbeza. Ulang sekurang-kurangnya lima larian bagi setiap gabungan; selang-selikan turutan MQTT dan HTTP, kosongkan baris gilir dan gunakan ID larian baharu. Kekalkan lokasi papan, bekalan USB, titik capaian dan beban pelayan.
+
+Putus pautan terancang tidak memberikan kadar paket IP hilang yang diketahui. Nombor urutan yang tidak ditemui dalam stor ialah **rekod aplikasi hilang**, bukan kiraan paket Wi-Fi hilang. Untuk mengasingkan kesan kehilangan paket, buat siri berasingan dengan radio kekal hidup dan [emulator rangkaian Linux netem](https://man7.org/linux/man-pages/man8/tc-netem.8.html) pada laluan Ethernet ujian sendiri. Contohnya, bandingkan tetapan 0% dengan guguran rawak 2% pada arah keluar menuju nod sahaja. Guna laluan yang sama dalam kedua-dua tetapan, jalankan lima pasangan larian untuk setiap pelaksanaan dan simpan tetapan serta kaunter guguran emulator. Dua peratus ialah kebarangkalian yang ditetapkan, bukan peratus rekod aplikasi yang mesti hilang. Laporkan siri itu berasingan daripada ujian putus pautan.
+
+## Kira apa yang pengguna perlukan
+
+Pilih syarat sebelum larian, contohnya sekurang-kurangnya 95% rekod tersimpan dalam 3 s pada Wi-Fi stabil; bagi larian terputus-putus, sekurang-kurangnya 98% tersimpan menjelang 30 s selepas rekod terakhir dijana. Ambang ini andaian untuk demonstrasi, bukan jaminan. Untuk ukuran 3 s gunakan cap masa penjanaan dan penyimpanan pada garis masa yang diselaraskan; tandakan kes hampir ambang jika ralat jam boleh mengubah keputusan. Kira pendua sebelum penapisan, tetapi kira setiap ID hanya sekali bagi kadar penghantaran.
+
+Sebagai contoh kiraan, satu larian dengan 120 rekod dijana boleh mempunyai 102 ID tiba dalam 3 s, 16 ID tiba lewat tetapi sebelum tamat pemerhatian, dua ID tidak ditemui dan empat ketibaan berganda. Kadar tepat masa ialah 85%, kadar tiba keseluruhan ialah 98.3%, dan pendua dilapor berasingan. Tambah masa dari sambungan pulih hingga rekod baharu pertama disimpan serta masa menamatkan penghantaran rekod tertunggak. Laporkan julat antara larian; satu purata boleh menyembunyikan satu larian yang gagal.
+
+QoS 1 membenarkan pendua pada pertukaran MQTT, menurut [spesifikasi OASIS MQTT 5.0](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html). Untuk HTTP, [RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110#section-9.2.2) menghuraikan batas cubaan semula bagi operasi yang tidak idempoten. Bina penyahduplikasian berdasarkan ID di stor sebelum membenarkan cubaan semula POST. Lihat [panduan rekod berganda MQTT](/blog/mqtt-qos-1-kendali-rekod-berganda) dan [reka bentuk baris gilir luar talian](/blog/reka-baris-gilir-telemetri-luar-talian) untuk dua polisi yang perlu ditetapkan. Kesimpulan hanya terpakai kepada konfigurasi, beban dan corak putus pautan yang diuji, bukan semua penggunaan MQTT dan HTTP.

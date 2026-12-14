@@ -1,0 +1,32 @@
+---
+title: "Projek IoT Peta Suhu Rak Peralatan dengan Prob DS18B20"
+excerpt: "Bandingkan suhu udara di tiga kedudukan pada rak yang sama, menggunakan satu kitaran penukaran bagi setiap set bacaan."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Tiga prob suhu pada aras berbeza di sebelah papan ESP32"
+---
+
+Satu termometer di hadapan rak mungkin menunjukkan keadaan yang selesa walaupun udara di belakang peralatan lebih panas. Memindahkan termometer yang sama antara titik pula mengambil masa; beban peralatan mungkin sudah berubah ketika titik terakhir diukur. Projek meja ini membandingkan **suhu udara serentak di tiga kedudukan**: hadapan bawah, tengah, dan belakang atas. Gunakan rak mini terbuka dengan peranti USB berkuasa rendah yang beroperasi biasa. Hasil yang dinilai ialah beza suhu antara titik, bukan penarafan keselamatan rak atau kawalan kipas.
+
+## Tempatkan prob supaya labelnya bermakna
+
+Gunakan tiga prob DS18B20 berwayar, ESP32 dan penyambung terminal dengan pelepas tegangan. Pada bas 1-Wire yang pendek, gunakan sambungan tiga wayar dengan bekalan 3.3 V, bumi bersama dan perintang tarik naik 4.7 kΩ dari data ke 3.3 V sebagai titik mula. Jangan gunakan mod kuasa parasit untuk demo. Susun kabel pada satu laluan utama dengan cabang pendek dan semak pin modul sebelum membekalkan kuasa. Tiada pendawaian di dalam peralatan atau pada bekalan sesalur.
+
+Klip setiap prob supaya hujungnya tergantung bebas di udara, tidak menyentuh logam dan tidak terlindung di belakang kabel tebal. Catat jaraknya daripada tepi rak dan ambil foto kedudukan. Baca ID ROM setiap prob secara berasingan sebelum memasang semuanya, kemudian ikat ID itu kepada label fizikal. [Helaian data DS18B20 oleh Analog Devices](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf) menerangkan ID unik dan cara mengarahkan penukaran suhu kepada semua peranti pada bas.
+
+## Padankan bacaan mengikut kitaran, bukan masa tiba
+
+Setiap sepuluh saat, ESP32 mulakan penukaran untuk semua prob sekali gus. Pada resolusi 12 bit, tunggu sehingga penukaran selesai, dengan peruntukan sehingga 750 ms sebelum membaca jika menggunakan masa tunggu tetap. Baca setiap prob mengikut ID dan semak CRC. Walaupun data dibaca satu demi satu, semua bacaan datang daripada kitaran penukaran yang sama. Berikan satu nombor kitaran dan satu cap masa kepada set itu; simpan status setiap prob berasingan.
+
+Hantar set melalui Wi-Fi menggunakan MQTT ke komputer di rangkaian bengkel. Pelanggan MQTT menyimpan set dalam SQLite mengikut ID sesi dan nombor kitaran. Paparkan tiga garis suhu pada paksi masa yang sama, disertai beza antara nilai tertinggi dengan terendah. Jika satu prob gagal, biarkan garisnya terputus dan jangan kira beza tiga titik daripada set separa. Jika tiada set baharu selama 30 saat, tandakan paparan sebagai lapuk. [Panduan diagnosis DS18B20](/blog/diagnosis-prob-ds18b20-terputus) membantu membezakan tiada respons, ralat CRC dan bacaan semasa mula hidup.
+
+## Uji beza sebelum mentafsirkan peta
+
+Gantung semua prob bersebelahan selama lima minit dalam udara yang tenang. Selepas bacaan stabil, sasarkan beza maksimum 0.8 °C untuk setiap satu daripada 12 set berturut-turut; jika gagal, periksa prob dan pemasangan sebelum membandingkan kedudukan. Pasang semula pada tiga titik dan log sepuluh minit ketika peranti USB beroperasi. Sasarkan sekurang-kurangnya 57 daripada 60 set lengkap. Cabut satu prob selepas itu: dalam dua kitaran, paparan mesti menandakan prob itu hilang tanpa memaparkan beza tiga titik. [Panduan rekod data eksperimen](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot) boleh digunakan untuk menyusun bukti ujian.
+
+**Contoh hipotetikal:** Dalam satu kitaran, hadapan bawah ialah 27.4 °C, tengah 28.1 °C dan belakang atas 29.6 °C. Beza ialah 2.2 °C. Ulang dengan menukar prob hadapan dan belakang. Jika kedudukan belakang masih lebih panas dalam keadaan operasi yang sama, dapatan lebih meyakinkan daripada satu bacaan sahaja.
+
+## Soalan Lazim
+
+**Bolehkah graf tiga titik menunjukkan suhu di setiap sudut rak?** Tidak. Ruang antara prob tidak diukur. Paparkan tiga titik berlabel, dan tambah kedudukan ukuran hanya apabila ada soalan khusus seperti sama ada udara di kiri rak lebih panas daripada di kanan.

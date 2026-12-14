@@ -1,0 +1,32 @@
+---
+title: "Sistem IoT Pengesan Perubahan Aliran Akibat Kebocoran Saluran Udara Demo"
+excerpt: "Gunakan beza tekanan merentasi penyempitan tetap untuk membezakan saluran meja yang ditutup daripada saluran dengan bukaan sisi terkawal."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Saluran akrilik dengan peluncur kebocoran, kipas dan sensor tekanan bertiub"
+---
+
+Kipas masih berpusing walaupun sebahagian udara keluar melalui sambungan saluran yang longgar. Kalau projek hanya membaca kelajuan kipas, kehilangan aliran ke hujung saluran boleh terlepas. Prototaip pelajar ini mengesan perubahan pada satu saluran pendek apabila bukaan sisi dibuka. Hasilnya ialah graf yang boleh dipadankan dengan tindakan membuka atau menutup peluncur. Projek ini tidak mencari lokasi kebocoran yang tidak diketahui atau mengukur kadar kebocoran dalam liter seminit.
+
+## Susun saluran supaya perubahan boleh diperhatikan
+
+Letakkan kipas USB 5 V berjeriji di pangkal saluran akrilik. Di bahagian tengah, gunakan peluncur untuk membuka atau menutup satu lubang sisi. Selepas bukaan itu, pasang plat penyempitan tetap dan ambil tekanan di kedua-dua sisinya melalui dua lubang kecil pada dinding saluran. Titik sadap tidak menghadap terus ke arah angin. Apabila udara keluar di sisi, aliran melalui penyempitan di hilir boleh berkurang. Sebab itu sadapan diletakkan selepas bukaan, bukan terus di muka kipas. Tetapkan kedudukan saluran dan biarkan alur keluar terbuka untuk semua percubaan.
+
+Gunakan Sensirion SDP810-125Pa, dua tiub pendek yang tidak terlipat, ESP32 dan bekalan USB. Model SDP ini mengukur beza tekanan dua arah sehingga ±125 Pa dan berkomunikasi melalui I2C; rujuk [helaian data digital SDP8xx](https://sensirion.com/en/media/documents/90500156/6167E43B/Sensirion_Differential_Pressure_Datasheet_SDP8xx_Digital.pdf) untuk bekalan, orientasi port dan faktor skala bacaan. Bekalkan sensor dan talian tarik naik I2C pada 3.3 V, dengan bumi sepunya pada ESP32. Kipas mengambil kuasa USB, bukan daripada GPIO. Guna udara bilik yang kering pada tekanan rendah sahaja: tiada udara termampat, cecair, asap atau sambungan kepada saluran bangunan.
+
+## Jadikan perubahan itu boleh disemak semula
+
+Sebelum siri ujian, matikan kipas dan dedahkan kedua-dua port kepada udara bilik yang sama untuk menyemak ofset sifar. Selepas memasang semula tiub, kekalkan tanda beza tekanan sebagai hulu tolak hilir; jangan ambil nilai mutlak sehingga sambungan terbalik pun kelihatan betul. ESP32 menyemak CRC dan mengambil lima bacaan sesaat. Hantar median setiap saat melalui MQTT pada Wi-Fi setempat bersama nombor turutan, keadaan peluncur yang ditanda operator dan status data. Komputer riba melanggan topik itu, menyimpan CSV dan memaparkan graf Pa dengan penanda buka atau tutup. [Panduan cap masa dan validasi data IoT](/blog/data-sensor-iot-timestamp-unit-validasi) membantu membezakan masa sampel daripada masa mesej tiba.
+
+## Buktikan dua keadaan boleh dibezakan
+
+Pada satu tetapan kipas, jalankan lima kitaran tutup, buka dan tutup semula. Kekalkan setiap keadaan selama 20 saat, abaikan lima saat pertama selepas peralihan dan kira median baki tetingkap. Sasaran MVP: sekurang-kurangnya empat daripada lima kitaran menunjukkan penurunan sekurang-kurangnya 3 Pa semasa dibuka dan pemulihan dalam lingkungan 2 Pa daripada median awal selepas ditutup. Jika bacaan tertutup sendiri turun naik beberapa Pa, baiki kedudukan sadapan atau sambungan sebelum mentafsir keputusan. Simpan juga kitaran yang gagal dalam [rekod eksperimen](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot).
+
+**Contoh hipotesis, bukan hasil ujian:** median bagi satu kitaran ialah 18 Pa, 12 Pa dan 17 Pa. Penurunan 6 Pa dan beza pemulihan 1 Pa memenuhi ambang kitaran itu, tetapi belum membuktikan empat kitaran lulus.
+
+Jika CRC gagal atau bacaan di luar julat, tandakan titik tidak sah dan jangan keluarkan status kebocoran. Jika Wi-Fi terputus, graf menunjukkan jurang dan status lapuk selepas tiga saat; ESP32 terus mengambil sampel dan nombor turutan mendedahkan rekod yang tidak sampai. Tiub tercabut pula boleh memberikan nilai yang nampak sah. Semak sambungan dan ulang bacaan rujukan tertutup sebelum meneruskan.
+
+## Soalan lazim: Adakah penurunan Pa membuktikan saluran bocor?
+
+Tidak dengan sendirinya. Kipas yang perlahan atau halangan di saluran juga boleh mengubah bacaan. Kesimpulan demo bergantung pada bukaan yang diketahui, penyempitan tetap dan tetapan kipas yang tidak berubah.

@@ -1,0 +1,34 @@
+---
+title: "Bina Matriks Keperluan ke Ujian untuk Projek IoT Pelajar"
+excerpt: "Jejak setiap keperluan prototaip dari persetujuan skop hingga bukti ujian, termasuk cara mengurus kegagalan dan perubahan ambang."
+category: "Build Guides"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Prototaip elektronik, multimeter dan helaian semakan di atas meja ujian"
+---
+
+Satu video penutup bekas dibuka boleh menunjukkan bahawa papan pemuka berubah. Video itu belum menjawab sama ada perubahan cukup pantas, sama ada status lama ditanda ketika nod senyap, atau binaan mana yang diuji. Matriks kebolehkesanan menghubungkan soalan itu kepada keperluan, kes ujian dan bukti tertentu. Contoh di sini ialah penunjuk status bekas komponen di bengkel pelajar: suis magnet pada penutup, ESP32 berkuasa USB dan papan pemuka pada rangkaian setempat. Ia bukan sistem kawalan akses.
+
+## Tulis keperluan yang boleh diputuskan
+
+Mulakan dengan keputusan pengguna. Pembantu bengkel mahu tahu sama ada bekas benar-benar terbuka atau bacaan terakhir sudah lapuk. Beri setiap keperluan ID kekal dan rekod asalnya, misalnya minit persetujuan skop. Frasa “kemas kini secara langsung” perlu diganti dengan status yang mesti dipaparkan, bila kiraan masa bermula dan ambang yang dipersetujui. Angka di bawah ialah andaian untuk prototaip latihan, bukan syarat industri.
+
+Dalam [lampiran buku panduan kejuruteraan sistem NASA](https://www.nasa.gov/reference/system-engineering-handbook-appendix/), matriks pengesahan mengaitkan keperluan dengan sumber dan kaedah pengesahan. Untuk projek kecil, satu helaian dengan pautan ke prosedur dan bukti sudah memadai. Bezakan semakan bahawa sistem memenuhi keperluan bertulis daripada semakan dengan pengguna bahawa ambang dan label itu memang membantu kerja mereka.
+
+## Padankan satu keperluan dengan semua kes yang berkenaan
+
+| ID dan sumber contoh | Syarat lulus | Kes dan kaedah | Bukti yang dirancang |
+|---|---|---|---|
+| K-01, skop S1: status penutup | Status sepadan dalam 2 s bagi setiap satu daripada 10 bukaan dan 10 penutupan pada Wi-Fi setempat | U-01 buka, U-02 tutup; rakam penanda pada penutup dan paparan dalam bingkai yang sama | Klip asal dan jadual masa per percubaan |
+| K-02, skop S2: status lapuk | Label “Data lapuk” muncul dalam 10–12 s selepas rekod terakhir diterima pelayan | U-03 putuskan USB nod, kekalkan pelayan dan pelayar aktif | Log penerimaan dan cap masa perubahan label |
+| K-03, skop S2: status pulih | Label lapuk hilang dan status betul dipaparkan dalam 2 s selepas pelayan menerima bacaan sah baharu | U-04 sambung nod selepas U-03, dengan kedudukan penutup berbeza daripada bacaan lama | ID bacaan baharu, jejak paparan dan klip |
+
+Lajur bukti di atas ialah rancangan, bukan keputusan. U-02 juga boleh digunakan untuk melihat sama ada paparan kembali ke status yang betul selepas U-04, tetapi jangan menandakan K-03 lulus menggunakan penutupan biasa. Keadaan mula ujian pemulihan itu berbeza. Dalam arah sebaliknya, semak setiap kes ujian: jika tiada keperluan terkait, nyatakan sama ada ia ujian penerokaan atau keperluan yang belum ditulis.
+
+## Jalankan ujian dan simpan sebab keputusan
+
+Untuk U-03, logkan masa pelayan menerima rekod terakhir, bukan masa kabel ditarik. Padankan jam pelayan dan pelayar sebelum membuat beza masa. Rekod ID larian, binaan, keadaan rangkaian, nilai sebenar dan lokasi bukti. Guna “belum diuji” jika tiada larian dan “terhalang” jika alat ukuran gagal; kedua-duanya bukan “lulus”. [Panduan merekod eksperimen IoT](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot) membantu menyusun fail mentah supaya pemeriksa dapat meneliti keputusan.
+
+Andaikan U-01 menghasilkan satu bukaan pada 2.3 s walaupun 19 peralihan keseluruhan menepati ambang. Catat K-01 gagal kerana syaratnya ialah setiap peralihan, bukan purata. Betulkan punca atau bincangkan semula ambang dengan pengguna. Jika ambang dipinda, simpan versi lama, sebab pindaan dan persetujuan, kemudian ulang kes yang terjejas pada binaan baharu. Jangan ubah ambang dalam rekod lama supaya keputusan sebelumnya kelihatan lulus.
+
+Matriks itu tidak membuktikan prestasi di luar Wi-Fi dan bilangan ulangan yang dinyatakan. Gunakan [semakan projek IoT sebelum viva](/blog/checklist-uji-projek-iot-sebelum-viva) untuk mencari keadaan yang tertinggal. Dalam laporan, pilih satu baris dan tunjuk bagaimana pembaca boleh bergerak dari keperluan ke keputusan, kemudian kembali dari klip atau log kepada syarat lulus yang sama.

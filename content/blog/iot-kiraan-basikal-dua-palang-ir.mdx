@@ -1,0 +1,34 @@
+---
+title: "Projek IoT Kiraan Basikal Dua Arah dengan Dua Palang IR"
+excerpt: "Bezakan lintasan lengkap, undur dan palang tersekat menggunakan basikal mini pada trek meja."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Basikal mini di trek meja dengan dua pasangan sensor IR"
+---
+
+Gerakkan basikal mini hingga memutuskan satu pancaran, kemudian tariknya balik tanpa melintas. Kaunter yang bertambah pada setiap pancaran putus sudah pun merekod satu lintasan yang tidak berlaku. Projek ini menggunakan dua palang inframerah (IR) pada trek skala untuk membezakan laluan lengkap daripada percubaan yang terbatal. Hasilnya ialah jumlah lintasan mengikut arah bagi satu trek meja, bukan data trafik jalan raya atau ukuran kelajuan.
+
+## Bina trek yang menghasilkan urutan jelas
+
+Sediakan basikal mini pada tapak gelongsor berpandu, dua pasangan pemancar dan penerima IR jenis putus pancaran, ESP32 dan pembaris. Lekatkan sirip kad legap sepanjang 8 cm pada tapak; sirip memberi satu permukaan berterusan supaya jejari roda tidak menghasilkan denyut tambahan. Pasang palang A dan B secara melintang, dengan jarak 5 cm di sepanjang trek. Sirip yang lebih panjang daripada sela itu membolehkan kedua-dua pancaran terhalang serentak semasa lintasan. Ujian hanya melibatkan satu basikal pada satu masa.
+
+Bekalkan 3.3 V kepada pasangan IR 3 mm yang menyokong voltan tersebut dan gunakan bumi sepunya dengan ESP32 berkuasa USB. Sambung setiap isyarat penerima jenis kolektor terbuka kepada GPIO input berasingan, dengan perintang tarik naik 10 kΩ ke 3.3 V. Rujuk [panduan pendawaian Adafruit](https://learn.adafruit.com/ir-breakbeam-sensors/arduino) dan sahkan aras terbuka serta terhalang melalui log bersiri. Uji setiap palang dengan menutup pemancarnya sahaja; jika penerima masih nampak pancaran dari pasangan sebelah, tambah pengadang legap pendek atau jajarkan semula.
+
+## Kira selepas kedua-dua palang kembali lapang
+
+Gunakan empat keadaan: kedua-dua lapang, A sahaja, kedua-dua terhalang, B sahaja. Laluan A ke B mesti mengikut turutan lapang, A, kedua-duanya, B, kemudian lapang. Laluan songsang menukar kedudukan A dan B dalam turutan itu. Kira hanya apabila langkah terakhir lengkap. Jika basikal mengundur selepas kedua-dua palang terhalang, turutan kembali ke palang pertama; batalkan cubaan tersebut dan tunggu kedua-dua palang lapang. Peralihan serentak yang melangkau langkah juga tidak dikira.
+
+Mulakan dengan pensampelan setiap 2 ms dan perubahan yang perlu kekal 10 ms sebelum disahkan; gerakkan basikal pada kadar yang memberi setiap keadaan masa untuk dikesan. Simpan masa relatif setiap perubahan untuk mencari langkah yang hilang. [Panduan menentukan tempoh debounce daripada masa tepi](/blog/esp32-debounce-butang-ukur-masa-tepi) boleh membantu menala penapis daripada surihan, bukan tekaan. Jika lintasan tidak lengkap dalam tiga saat, rekod cubaan terbatal dan hanya sedia semula selepas kedua-dua palang lapang.
+
+## Bandingkan paparan dengan turutan sebenar
+
+Setiap lintasan lengkap menghasilkan satu rekod dengan ID sesi, nombor peristiwa dan arah. ESP32 menghantar rekod melalui HTTP pada Wi-Fi makmal ke komputer riba, yang memasukkannya ke SQLite dengan kunci unik gabungan sesi dan nombor peristiwa. Halaman setempat menjumlahkan dua arah daripada rekod tersimpan. Semasa Wi-Fi putus, nyalakan LED status dan simpan sehingga 32 peristiwa dalam RAM untuk dihantar semula; percubaan hantar semula tidak menambah kiraan. Jika penimbal penuh atau papan dimulakan semula, tandakan sesi terjejas, bukan lengkap. Rujuk [panduan baris gilir telemetri luar talian](/blog/reka-baris-gilir-telemetri-luar-talian) untuk had penimbal dan strategi penghantaran semula.
+
+Sediakan lembaran rujukan manual: 10 lintasan setiap arah, lima undur selepas kedua-dua palang terhalang dan satu palang disekat selama lima saat. Kriteria lulus ialah 20 daripada 20 lintasan dilabel arah yang betul dan sifar kiraan daripada enam cubaan negatif. Putuskan Wi-Fi semasa empat daripada lintasan sah; semuanya mesti muncul sekali sahaja dalam 10 saat selepas sambungan pulih.
+
+**Contoh hipotesis, bukan hasil ujian:** Urutan lapang, A, kedua-duanya, A, lapang menambah sifar, walaupun empat perubahan keadaan dikesan. Jika paparan meningkat, semak tempat kod mengesahkan lintasan sebelum menala penapis.
+
+## Soalan lazim: Kenapa tidak kira roda depan dan roda belakang?
+
+Matlamatnya satu rekod bagi satu basikal. Roda boleh menghasilkan beberapa gangguan berasingan, bergantung pada jejari dan ketinggian palang. Sirip pada tapak menjadikan geometri terkawal; ia juga sebab keputusan ini tidak boleh digeneralisasikan kepada basikal sebenar.

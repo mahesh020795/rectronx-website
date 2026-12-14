@@ -1,0 +1,30 @@
+---
+title: "Projek IoT Banding Cahaya Harian Rak Tanaman dengan BH1750"
+excerpt: "Bandingkan dua tingkat rak menggunakan jumlah lux-jam dan liputan data, tanpa menyamakan bacaan lux dengan cahaya untuk fotosintesis."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Sensor cahaya di hadapan dua pasu anak pokok pada rak berlampu"
+---
+
+Tingkat atas rak anak pokok kelihatan terang selepas lampu dihidupkan, tetapi tingkat bawah mungkin menerima cahaya lebih lama dari tingkap. Jika bacaan diambil sekali sahaja, keputusan bergantung pada waktu pelajar singgah. Bina satu sistem untuk membandingkan **dua kedudukan tetap pada rak yang sama** sepanjang hari. Hasil minimum ialah carta lux mengikut waktu dan jadual lux-jam harian untuk kedua-dua tingkat. Projek tidak mengawal lampu atau membuat kesimpulan tentang pertumbuhan pokok.
+
+## Jadikan dua kedudukan setara
+
+Gunakan dua modul BH1750, satu ESP32 berkuasa USB dan pemegang kecil untuk menetapkan orientasi sensor. Letak kedua-dua sensor mendatar, menghadap ke atas pada ketinggian daun yang ditetapkan untuk demo. Tandakan lokasi supaya sensor tidak tersorok di bawah daun atau teralih selepas penyiraman. Simpan papan dan sambungan di luar laluan titisan. Pilih modul yang menyokong bekalan dan aras I2C 3.3 V, dengan bumi bersama serta kabel pendek pada rak meja.
+
+[Nota teknikal BH1750FVI oleh ROHM](https://www.mouser.com/datasheet/2/348/bh1750fvi-e-186247.pdf) menyenaraikan dua alamat I2C. Tetapkan satu modul kepada 0x23 dan satu lagi kepada 0x5C mengikut pin ADDR pada papan masing-masing. Semak alamat dengan pengimbas bas dan periksa gabungan [perintang tarik naik I2C](/blog/i2c-kira-pull-up-selari) jika kedua-dua modul sudah mempunyai perintang. Sebelum memasang sensor pada rak, letakkannya bersebelahan di bawah sumber yang sama. Perbezaan awal patut direkod supaya beza kecil antara tingkat tidak terus dianggap kesan kedudukan.
+
+## Jumlahkan cahaya tanpa mengisi ruang kosong
+
+Ambil sepasang bacaan sekali seminit. ESP32 menghantar cap masa UTC, ID tingkat, lux dan status melalui Wi-Fi ke komputer pada rangkaian setempat. Simpan pasangan bacaan dalam SQLite, satu baris bagi setiap minit dengan kunci unik supaya penghantaran semula tidak menambah jumlah. Papan pemuka membahagikan hari mengikut waktu Malaysia dan menunjukkan jumlah harian bersama bilangan minit sah. Gunakan [panduan SNTP dan jam monotonik](/blog/esp32-sntp-cap-masa-jam-monotonik) untuk membezakan jadual pensampelan daripada cap masa laporan.
+
+Setiap sampel yang sah mewakili satu minit: bahagi nilai lux dengan 60 untuk sumbangan dalam lux-jam. Hanya jumlahkan minit apabila kedua-dua bacaan sah supaya perbandingan meliputi waktu yang sama. Jika satu sensor tidak menjawab, bacaan mencapai had mod, atau Wi-Fi terputus hingga pasangan hilang, tandakan minit itu sebagai jurang, bukan sifar. Jangan terbitkan ringkasan sebagai perbandingan sehari penuh apabila kurang daripada 95% minit berpasangan tersedia. Bacaan sebelum jam disegerakkan juga tidak boleh dimasukkan ke dalam hari yang diteka.
+
+## Asingkan ujian optik daripada ujian pengiraan
+
+Untuk ujian meja, biarkan kedua-dua sensor bersebelahan di bawah lampu LED yang stabil selama 20 minit. Sasarkan sekurang-kurangnya 19 pasangan sah dan beza purata antara sensor tidak melebihi 10% daripada purata kedua-duanya. Itu ialah sasaran kesepadanan prototaip, bukan bukti ketepatan mutlak. Kemudian jalankan ujian perisian dengan satu hari data rekaan. **Contoh hipotetikal:** 6,000 lux selama empat jam dan 3,000 lux selama empat jam, diikuti 16 jam pada sifar, mesti menghasilkan 36,000 lux-jam dengan liputan 100%. Buang 90 pasangan dan pastikan status bertukar kepada “hari tidak lengkap”. Dalam ujian rak sebenar, tukar tempat sensor pada sesi ulangan untuk memeriksa sama ada beza besar mengikuti tingkat atau modul.
+
+## Soalan Lazim
+
+**Adakah tingkat dengan lux-jam lebih tinggi semestinya lebih baik untuk pokok?** Tidak. Lux mengikut respons penglihatan manusia, manakala DLI mengintegrasikan fluks foton fotosintetik sepanjang hari. Spektrum lampu mempengaruhi hubungan lux dengan PPFD, seperti diterangkan dalam [rujukan penukaran Apogee Instruments](https://www.apogeeinstruments.com/conversion-ppfd-to-lux/). Laporkan lux-jam sebagai perbandingan pencahayaan pada susunan rak ini, bukan ukuran PAR atau DLI.

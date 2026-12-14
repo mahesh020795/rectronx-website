@@ -1,0 +1,34 @@
+---
+title: "Sistem IoT Pengesan Risiko Titis Kondensasi pada Paip Sampel"
+excerpt: "Bandingkan titik embun udara dengan suhu sentuhan paip, kemudian sahkan kehadiran titis secara pemerhatian."
+category: "Project Ideas"
+date: "2026-12-14"
+language: "ms-MY"
+coverAlt: "Paip logam sejuk dengan titis air, prob sentuh, sensor udara dan dulang"
+---
+
+Paip yang basah tidak semestinya bocor. Udara lembap boleh menghasilkan titis apabila bersentuhan dengan permukaan yang cukup sejuk. Tetapi bacaan kelembapan relatif yang tinggi sahaja tidak memberitahu sama ada permukaan paip sudah cukup sejuk. Projek pelajar ini menghasilkan dua bukti berasingan: anggaran risiko daripada beza suhu dan catatan operator apabila titis benar-benar kelihatan. Tiada pengesanan automatik titis, kawalan pendingin hawa atau diagnosis paip bangunan dalam MVP.
+
+## Ukur udara dan permukaan di tempat yang betul
+
+Gunakan sebatang paip logam pendek dengan hujung bertutup. Sejukkan sampel kering itu terlebih dahulu di dalam beg bertutup, kemudian pindahkannya ke atas dulang pada meja. Elakkan ais terbuka atau air sejuk yang boleh tertumpah pada permukaan dan disalah anggap sebagai kondensasi. Lekapkan prob sentuh DS18B20 pada paip dengan pita aluminium supaya sentuhannya rapat. Tutup bahagian belakang prob dengan sedikit busa untuk mengurangkan pengaruh udara bilik, tetapi biarkan tompok pemerhatian di sebelahnya terdedah.
+
+Letakkan SHT31 pada penyangga di paras paip untuk mengukur suhu dan kelembapan relatif udara, jauh sedikit daripada logam, titisan dan haba papan ESP32. Sambungkan SHT31 melalui I2C dan DS18B20 melalui 1-Wire dengan tarik naik ke 3.3 V. Rujuk [helaian data SHT3x-DIS](https://sensirion.com/media/documents/213E6A3B/63A5A569/Datasheet_SHT3x_DIS.pdf) dan [helaian data DS18B20](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf). Gunakan bank kuasa USB, letakkan semua papan di luar dulang dan lalukan kabel supaya titis tidak mengalir ke penyambung. Jangan memasang prototaip pada perkakas elektrik atau paip yang sedang beroperasi.
+
+## Bezakan anggaran risiko daripada pemerhatian
+
+Setiap dua saat, ESP32 mengira titik embun daripada suhu udara dan peratus kelembapan relatif, menggunakan [kaedah pengiraan National Weather Service](https://preview.weather.gov/media/epz/wxcalc/wetBulbTdFromRh.pdf). Kemudian tolak titik embun daripada suhu permukaan. Jika perbezaan ialah -1 °C atau lebih rendah selama tiga sampel berturut-turut, paparkan **Risiko kondensasi**. Jika perbezaan ialah +1 °C atau lebih tinggi selama tiga sampel, paparkan **Di atas titik embun**. Dalam jalur di antaranya, paparkan **Hampir ambang**. Jalur itu ialah margin demo untuk hingar dan ketidakpastian, bukan tuntutan ketepatan sensor. Keadaan di atas titik embun juga tidak bermakna titis yang terbentuk tadi sudah kering.
+
+Hantar suhu udara, kelembapan relatif, suhu permukaan, titik embun dan status melalui Wi-Fi setempat ke aplikasi web komputer riba yang menyimpan CSV. Operator menekan butang **Titis dilihat** apabila titis pertama muncul pada tompok yang dipilih, bukan pada pita prob. Papan pemuka meletakkan penanda itu pada graf beza suhu. Ikut [panduan cap masa dan validasi bacaan](/blog/data-sensor-iot-timestamp-unit-validasi) supaya pemerhatian dan sampel boleh disemak pada garis masa yang sama.
+
+## Uji dengan paip sejuk dan kawalan suhu bilik
+
+Ulang tiga sesi berpasangan, satu paip sejuk dan satu sampel kering pada suhu bilik, selama lima minit setiap sesi. Sasaran: sekurang-kurangnya dua sesi sejuk mencatat titis yang disaksikan selepas atau serentak dengan status risiko, dan kesemua tiga sesi kawalan kekal tanpa status risiko atau titis. Gunakan pencahayaan dan tompok pemerhatian yang sama; lap dan keringkan sampel antara sesi. Simpan sesi tanpa titis sebagai keputusan, mengikut [senarai semak ujian IoT](/blog/checklist-uji-projek-iot-sebelum-viva).
+
+**Contoh hipotesis, bukan hasil ujian:** pada 28 °C dan 70% kelembapan relatif, titik embun sekitar 22 °C. Jika paip berada pada 19 °C, graf sepatutnya menunjukkan beza sekitar -3 °C. Titis hanya direkodkan sebagai disahkan apabila operator melihatnya.
+
+Jika prob terlepas, semak lekapannya sebelum mengulang sesi. Jika sampel gagal CRC, kelembapan di luar julat pengiraan atau bacaan lapuk, paparkan **Data tidak sah** dan tetapkan semula pembilang sampel berturut-turut. Putus Wi-Fi tidak menukar keadaan kepada kering; graf perlu menunjukkan jurang.
+
+## Soalan lazim: Mengapa status risiko muncul tetapi paip masih nampak kering?
+
+Titis yang dapat dilihat tidak semestinya muncul serta-merta. Filem lembapan yang nipis, sentuhan prob yang lemah atau keadaan udara setempat boleh menjelaskan beza itu. Kekalkan rekod risiko dan rekod pemerhatian sebagai dua perkara berasingan.
