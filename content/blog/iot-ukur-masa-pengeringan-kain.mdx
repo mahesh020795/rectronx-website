@@ -1,0 +1,36 @@
+---
+title: "Projek IoT Ukur Masa Pengeringan Kain dengan Sel Beban"
+excerpt: "Bandingkan kadar kehilangan jisim dua jenis kain lembap pada suhu bilik dengan sel beban, HX711 dan graf masa daripada ESP32."
+date: "2026-12-15"
+language: "ms-MY"
+category: "Project Ideas"
+coverAlt: "Kain kecil yang lembap dibentang di atas dulang timbang ringan, dengan sel beban jenis palang dan modul penguat HX711 kelihatan di sebelahnya"
+---
+
+Dua helai kain yang terasa sama lembap belum tentu kehilangan air pada kadar yang sama. Projek ini membandingkan sampel kapas dan poliester menggunakan timbangan meja yang merekod jisim sepanjang eksperimen. Hasilnya ialah dua lengkung kehilangan jisim dan jadual masa untuk mencapai sasaran yang sama. Kain dibiarkan pada suhu bilik, tanpa pemanas, sambungan sesalur atau kawalan mesin pengering.
+
+## Bina penimbang untuk satu sampel
+
+Gunakan sel beban jenis palang 500 g, modul HX711 dengan antara muka digital 3.3 V, ESP32, dulang ringan dan bank kuasa USB 5 V. Semak bahawa jisim kasar dulang, pelekap dan kain lembap di bawah kapasiti sel beban. Pasang hujung tetap pada tapak tegar dan letakkan dulang pada hujung yang menerima beban. Pastikan dulang tidak menyentuh tapak dan kabel tidak menarik bahagian yang melentur.
+
+Sambungkan jambatan sel beban pada input HX711 mengikut label dan helaian data komponen, bukan warna wayar semata-mata. Sambungkan DOUT, SCK dan bumi sepunya ke ESP32 mengikut pin papan. [Dokumentasi SparkFun tentang HX711 dan sel beban](https://docs.sparkfun.com/SparkFun_OpenScale_IoT/single_page/#load-cell-sensor-connections) menerangkan sambungan jambatan. Letakkan papan dan bank kuasa jauh daripada dulang. Gunakan kain lembap yang tidak menitis supaya air tidak berpindah ke dulang atau elektronik.
+
+## Tukar bacaan kepada graf
+
+Tara dengan dulang kosong, tentukur menggunakan pemberat rujukan, kemudian semak menggunakan pemberat kedua. ESP32 mengambil bacaan pada 10 Hz dan menyimpan median bagi setiap minit. Hantar ID sampel, nombor turutan, minit berlalu, jisim dalam gram dan status bacaan sebagai JSON melalui HTTP POST ke komputer riba pada rangkaian Wi-Fi setempat. Komputer menyimpan CSV dan memplot pecahan air awal yang telah hilang. Kekalkan pensampelan ketika rangkaian terputus; gunakan log bersiri sebagai sandaran atau tandakan minit yang hilang pada graf.
+
+Tolak jisim semasa daripada jisim awal untuk mendapat kehilangan jisim. Bahagikan nilai itu dengan beza antara jisim awal dan jisim kain kering rujukan. Dengan cara ini, kedua-dua fabrik boleh dibandingkan walaupun berat kain asal berbeza.
+
+## Uji dengan sasaran yang sama
+
+1. Potong sampel 10 cm × 10 cm dan timbang setiap helai selepas jisimnya stabil pada suhu bilik. Uji pemberat tetap selama tempoh maksimum eksperimen, misalnya tiga jam. Jika julat bacaan kawalan melebihi 0.2 g, semak pemasangan melalui [panduan ujian hanyutan sel beban](/blog/ujian-creep-sel-beban-hx711) sebelum menguji kain.
+2. Lembapkan setiap helai sehingga jisimnya 10.0 g melebihi bacaan kering, dengan toleransi 0.2 g. Bentangkan tanpa lipatan di tengah dulang. Jalankan tiga ulangan setiap fabrik, selang-selikan jenis kain dan catat suhu serta kelembapan bilik. Kekalkan lokasi, dulang dan aliran udara yang sama.
+3. Tetapkan sasaran pada kehilangan sekurang-kurangnya 90% daripada jisim air awal dalam tiga rekod minit berturut-turut. Laporkan minit pertama daripada rentetan itu. Jika sasaran belum dicapai selepas tiga jam, catat demikian dan jangan isikan masa anggaran. Bandingkan median masa hanya apabila ketiga-tiga ulangan bagi setiap fabrik mencapai sasaran. Gunakan [panduan rekod data eksperimen IoT](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot) untuk menyediakan jadual ulangan.
+
+**Contoh hipotesis:** Kapas berjisim 8.0 g ketika kering dan 18.0 g pada awal ujian. Sasarannya ialah 9.0 g atau kurang. Jika tiga bacaan yang memenuhi syarat muncul pada minit 46, 47 dan 48, masa yang dilaporkan ialah 46 minit. Jika poliester mencapai sasaran pada minit 34, bezanya ialah 12 minit bagi pasangan ulangan itu sahaja.
+
+## Had dan soalan lazim
+
+**Adakah 90% bermakna kain sudah kering sepenuhnya?** Tidak. Ini takrif operasi untuk membandingkan sampel, bukan ukuran kandungan lembapan mutlak. Kelembapan bilik, aliran udara dan sentuhan dengan dulang boleh mengubah masa.
+
+**Bolehkah dua kain ditimbang serentak?** Tidak pada satu dulang jika anda mahu lengkung berasingan. Satu sel beban hanya memberikan jumlah jisim kedua-duanya.

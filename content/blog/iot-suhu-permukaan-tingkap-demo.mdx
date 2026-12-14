@@ -1,0 +1,32 @@
+---
+title: "Projek IoT: Ukur Beza Suhu Permukaan Anak Tingkap dan Bingkai"
+excerpt: "Bandingkan bacaan sentuh di tengah panel akrilik dan pada bingkai dengan dua prob, satu garis masa dan ujian pertukaran prob."
+category: "Project Ideas"
+date: "2026-12-15"
+language: "ms-MY"
+coverAlt: "Model tingkap akrilik lutsinar di atas meja dengan dua prob suhu sentuh pada panel dan bingkai"
+---
+
+Kalau tengah panel dan bingkai terasa berlainan ketika disentuh, apakah bezanya apabila diukur pada masa yang sama? Pada model tingkap kecil, lekapkan satu prob di tengah panel akrilik dan satu lagi pada bingkai. Perhatikan jurang suhu semasa satu sisi model disejukkan seketika. Projek ini membandingkan dua titik permukaan dalam bilik; ia tidak memetakan keseluruhan tingkap atau menilai kecekapan tenaga bangunan.
+
+## Samakan cara kedua-dua prob menyentuh permukaan
+
+Gunakan panel akrilik lutsinar dengan bingkai model, dua prob sentuh DS18B20 yang sama jenis, pita nipis, sedikit busa, ESP32 dan bank kuasa USB 5 V. Letakkan kedua-dua prob pada muka yang menghadap pemerhati. Lekapkan hujung prob pada permukaan dengan luas pita yang serupa, kemudian lindungi belakang setiap hujung dengan busa yang sama tebal. Tanda kedudukan pada panel dan bingkai supaya pemasangan boleh diulang. Pegang kabel pada tapak agar tarikan kabel tidak mengangkat prob.
+
+Sambungkan kedua-dua prob pada bas 1-Wire tiga wayar dengan bekalan 3.3 V, bumi bersama dan perintang tarik naik 4.7 kiloohm dari data ke 3.3 V untuk bas pendek. Padankan alamat ROM setiap prob dengan lokasi. [Helaian data DS18B20 oleh Analog Devices](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf) menerangkan alamat unik, sambungan dengan bekalan luar dan masa penukaran sehingga 750 ms pada resolusi 12 bit. Guna pek gel sejuk tertutup di belakang model sebagai rangsangan, tanpa menyentuh panel atau bingkai. Letakkan pek pada penyokong dengan jarak tetap; asingkan dulang tadahan dan litar.
+
+## Bezakan jurang suhu daripada bacaan yang hilang
+
+Arahkan kedua-dua prob membuat penukaran dalam kitaran yang sama setiap lima saat. Selepas penukaran selesai, sahkan data setiap prob menggunakan CRC. Catat masa relatif, ID sesi, suhu tengah, suhu bingkai dan beza tengah tolak bingkai dalam darjah Celsius. Hantar melalui Wi-Fi kepada aplikasi setempat yang menyimpan CSV dan memplot dua garis suhu serta satu garis beza. Jika satu prob gagal, tandakan nilai itu dan garis beza sebagai tiada data, bukan sifar. Lihat [panduan diagnosis DS18B20](/blog/diagnosis-prob-ds18b20-terputus) untuk membezakan kegagalan komunikasi daripada bacaan suhu yang sah.
+
+## Ulang ujian dengan prob ditukar tempat
+
+1. Lekapkan kedua-dua prob bersebelahan pada permukaan yang sama di suhu bilik. Selepas bacaan mendatar, catat beza asas selama dua minit. Sebagai semakan demo, siasat sentuhan atau perbezaan prob jika jurang melebihi 0.5 darjah Celsius secara berterusan. Ini bukan penentukuran mutlak.
+2. Pasang prob pada posisi bertanda dan rekod dua minit tanpa pek. Letakkan pek contohnya 3 cm di belakang model selama lima minit, kemudian alihkannya dan rekod lima minit lagi. Catat jarak, susunan, suhu bilik dan masa pek masuk serta keluar. Jangan ubah kedudukan model semasa rakaman.
+3. Tunggu kedua-dua posisi kembali hampir kepada bacaan awal, tukar prob antara tengah dan bingkai, kemudian ulang dengan pek pada keadaan permulaan yang serupa. Bandingkan median beza pada minit terakhir penyejukan. Jika tanda beza bertukar mengikut prob, semak lekapan dan bias sebelum membuat tafsiran.
+
+**Contoh hipotetikal:** Tengah 26.2 dan bingkai 27.4 darjah Celsius memberikan beza negatif 1.2 darjah Celsius. Tafsirannya hanya bahawa titik tengah lebih sejuk pada bacaan itu. Bentuk bingkai, kedudukan pek dan sentuhan prob boleh mempengaruhi keputusan. Gunakan [Perancang Projek Akhir Tahun](/tools/fyp-project-planner) untuk mengekalkan skop pada satu model dan dua titik.
+
+## Soalan Lazim
+
+**Bolehkah beza ini ditukar terus kepada nilai penebatan tingkap?** Tidak. Dua bacaan permukaan tidak memberikan kadar aliran haba, dan model akrilik bukan ujian piawai tingkap bangunan.

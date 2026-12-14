@@ -1,0 +1,34 @@
+---
+title: "Projek IoT: Padankan Isi Satu Laci Alatan dengan Log RFID"
+excerpt: "Gunakan imbasan PN532 yang disengajakan untuk merekod alat keluar dan kembali, kemudian semak log dengan isi laci sebenar."
+category: "Project Ideas"
+date: "2026-12-15"
+language: "ms-MY"
+coverAlt: "Pembaca RFID PN532 berwarna biru dan dua kad tag plastik di sebelah laci terbuka berisi alatan tangan"
+---
+
+Sepana tiada di petaknya, tetapi log mengatakan ia sudah dipulangkan. Projek ini menjadikan percanggahan begitu sebagai hasil ujian: pengendali mengimbas kad alat semasa keluarkan atau pulangkan alat, kemudian menyemak rekod terhadap isi sebenar sebuah laci. Berbeza daripada inventori gudang, demo ini tidak menjejak pemindahan antara lokasi atau mengimbas seluruh stok. Laci kekal tanpa kunci elektronik dan kad tidak memberi kebenaran akses.
+
+## Bina satu stesen imbasan di tepi laci
+
+Gunakan ESP32, modul PN532 jarak dekat, dua kad RFID pasif 13.56 MHz yang serasi dengan ISO/IEC 14443 Jenis A, dan dua butang berlabel **Keluar** dan **Pulang**. Labelkan satu kad untuk setiap alat, contohnya pemutar skru dan sepana. Kad demo digunakan sebagai pasangan rekod alat; pengendali masih perlu memindahkan alat secara manual. Letakkan pembaca pada tapak bukan logam di tepi laci. Simpan kad lain di luar kawasan bacaan dan imbas satu kad pada satu masa.
+
+Pilih modul yang menyokong bekalan dan logik 3.3 V, tetapkan pemilih antara muka ke SPI, dan sambungkan talian data, jam, pilih cip serta bumi mengikut pin modul. Sambung butang ke GPIO berasingan dan bumi dengan tarik naik. ESP32 menerima kuasa USB 5 V daripada bank kuasa; semak had arus rel 3.3 V sebelum menyuap modul daripadanya. [Manual PN532 daripada NXP](https://www.nxp.com/docs/en/user-guide/141520.pdf) menerangkan arahan `InListPassiveTarget` dan maklumat pengecam kad yang dilaporkan. Padankan pengecam dengan kod alat tempatan, bukan nama pengendali.
+
+## Simpan arah transaksi, bukan sekadar imbasan
+
+Tekan satu butang untuk membuka tetingkap imbasan lima saat, kemudian dekatkan kad. Selepas bacaan pertama, tamatkan tetingkap dan minta kad dialihkan sebelum menerima arahan baharu. Jangan tukar status hanya kerana kad dibaca. ESP32 menghantar kod alat, arah dan ID transaksi melalui Wi-Fi setempat ke pelayan HTTP. Pelayan menyemak status terakhir dan menyimpan keputusan bersama masa diterima dalam SQLite. ID transaksi unik memastikan penghantaran semula tidak menghasilkan transaksi kedua.
+
+Paparan membezakan **dalam laci**, **di luar laci** dan **belum disemak** jika belum ada status awal. Permulaan sesi memerlukan semakan fizikal untuk menetapkan status kedua-dua alat. Tolak transaksi yang mengulangi status, tetapi tunjukkan sebabnya. Kad tidak berdaftar juga tidak mengubah status. Jika pelayan belum mengesahkan penerimaan, paparkan **belum disahkan** dan cuba semula menggunakan ID transaksi yang sama. [Panduan RFID untuk aset makmal](/blog/projek-akhir-tahun-rfid-jejak-aset-makmal) memberikan konteks bagi skop inventori yang lebih luas.
+
+## Uji rekod dan isi laci secara berasingan
+
+1. Letakkan kedua-dua alat dalam laci dan sahkan keadaan awal. Keluarkan alat A dengan imbasan **Keluar**, kemudian pulangkan dengan **Pulang**. Tahan kad pada pembaca selama tiga saat setiap kali. Sasarkan dua transaksi diterima sahaja.
+2. Ulang arahan **Pulang** ketika A sudah direkodkan di dalam. Sasarkan sifar perubahan status. Tekan **Keluar** tanpa mendekatkan kad dan semak bahawa tetingkap tamat tanpa memindahkan sebarang rekod alat.
+3. Alihkan alat B tanpa imbasan. Semasa semakan akhir, tandakan petaknya kosong dalam senarai semak fizikal. Sasarkan satu percanggahan yang boleh dikenal pasti dengan membandingkan senarai itu dengan log. Betulkan rekod melalui catatan semakan baharu, bukan dengan memadam sejarah.
+
+Hadkan kerja pertama kepada dua alat dengan [Perancang Projek Akhir Tahun](/tools/fyp-project-planner). Sistem tidak mengesan alat yang bergerak tanpa imbasan dan tidak mengesahkan bahawa kad yang betul dibawa bersama alat.
+
+## Soalan Lazim
+
+**Adakah paparan tahu isi sebenar setiap masa?** Tidak. Ia menunjukkan keadaan berdasarkan transaksi dan semakan terakhir. Jika langkah imbasan terlepas, semakan fizikal diperlukan.

@@ -1,0 +1,30 @@
+---
+title: "Banding Konduktiviti Tiga Bancuhan Air dengan IoT"
+excerpt: "Gunakan satu prob EC untuk membandingkan bancuhan terkawal, sambil merekod suhu, ulangan dan tanda bacaan luar julat."
+category: "Project Ideas"
+date: "2026-12-15"
+language: "ms-MY"
+coverAlt: "Tiga bikar jernih berisi air di sebelah satu prob konduktiviti dan modul antara muka voltan rendah di atas meja kerja"
+---
+
+Tiga bikar boleh kelihatan serupa walaupun kandungan ion terlarutnya berbeza. Cabaran projek ini bukan meneka kandungan setiap bikar daripada satu nombor. Sebaliknya, uji sama ada satu prob boleh membezakan tiga bancuhan yang disediakan daripada stok yang sama, walaupun urutan pengukuran ditukar. Matlamatnya ialah perbandingan relatif kekonduksian elektrik, atau EC, dalam model bancuhan. Tiada penentuan ketulenan, pensijilan kemasinan atau keputusan tentang air minuman.
+
+## Asingkan bekas sampel daripada litar
+
+Binaan minimum menggunakan kit DFRobot DFR0300 V2 dengan prob K=1, ESP32 DevKitC, termometer, tiga bikar, bekas bilas dan dua perintang 10 kiloohm. Sambungkan prob ke penyambung BNC kit. Kekalkan papan antara muka, penyambung dan komputer di bahagian meja yang kering. Gunakan USB untuk ESP32 dan rel 3.3 V untuk modul, dengan GND sepunya. [Spesifikasi DFRobot](https://wiki.dfrobot.com/dfr0300) menyenaraikan bekalan 3.0 hingga 5.0 V dan keluaran analog sehingga 3.4 V.
+
+Jangan sambungkan keluaran itu terus ke input analog. Bentukkan pembahagi dengan satu perintang dari keluaran modul ke nod bacaan dan satu lagi dari nod ke GND. Pada DevKitC ESP32 asal, gunakan nod itu pada GPIO34, saluran ADC1, supaya ADC2 tidak diperlukan semasa Wi-Fi aktif. Pilih pelemahan yang meliputi 1.7 V pada papan anda. Semak nisbah pembahagi dengan multimeter, tukar bacaan ADC kepada milivolt tertentukur, kemudian pulihkan voltan asal sebelum memasukkannya ke pustaka EC. Rujuk [panduan penentukuran ADC Espressif](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/adc/adc_calibration.html) dan [semakan pin ESP32](/tools/esp32-pinout).
+
+## Kalibrasi dahulu, banding kemudian
+
+Ikuti [prosedur dua titik DFRobot](https://wiki.dfrobot.com/dfr0300/docs/20349) dengan larutan piawai 1.413 dan 12.88 mS/cm. Jalankan penentukuran selepas pembahagi dipasang dan gunakan suhu larutan yang diukur, bukan suhu lalai perisian. Masukkan suhu setiap sampel ke pustaka semasa pengukuran. Hantar satu rekod sesaat melalui Wi-Fi ke komputer riba: ID bikar, nombor ulangan, masa relatif, suhu, milivolt dan EC anggaran. Simpan ke CSV dan paparkan titik mengikut bikar, median serta julat tiga ulangan. Jika ADC tepu atau anggaran di luar julat disyorkan modul, tandakan bacaan dan jangan paksa susunan keputusan.
+
+## Sediakan tiga bancuhan yang boleh dibuat semula
+
+Sebagai resipi meja, larutkan 3.00 g garam natrium klorida dalam air suling dan cukupkan isi padu akhir stok kepada 500 mL. Sukat 25, 50 dan 100 mL stok ke dalam bikar A, B dan C. Tambah air suling sehingga setiap bikar mencapai 100 mL. Samakan suhu sedekat mungkin, contohnya dalam 1 darjah Celsius antara bikar. Bilas prob dengan air suling di antara sampel, biarkan titisan berlebihan jatuh, dan kekalkan kedalaman rendaman. Tunggu 20 saat sebelum merekod sepuluh bacaan sesaat bagi setiap bikar. Ulang mengikut urutan ABC, BCA dan CAB supaya kesan urutan boleh diperiksa.
+
+Gunakan median setiap rendaman. Sebagai sasaran demo, terima susunan A, B, C hanya jika ketiga-tiga pusingan meningkat dalam susunan itu dan julat median setiap bikar tidak bertindih dengan bikar bersebelahan. Sebagai contoh hipotesis, julat 2.4 hingga 2.7, 4.7 hingga 5.0 dan 8.8 hingga 9.3 mS/cm memenuhi sasaran tersebut; itu bukan ramalan nilai resipi. [Perancang projek akhir tahun](/tools/fyp-project-planner) boleh digunakan untuk menetapkan kriteria sebelum data dikumpul.
+
+## Had bacaan dan soalan lazim
+
+**Bolehkah bacaan digunakan untuk mengira kemasinan air yang tidak diketahui?** Tidak dalam demo ini. Suhu, jenis ion, sisa pada prob dan had penentukuran mempengaruhi bacaan. Jika julat bertindih, laporkan bahawa kaedah ini belum membezakan bancuhan tersebut; jangan ubah ambang selepas melihat data.

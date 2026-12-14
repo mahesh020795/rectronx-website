@@ -1,0 +1,38 @@
+---
+title: "Projek IoT Uji Limpahan Longkang Model dengan Dua Suis Apung"
+excerpt: "Bandingkan aliran bebas dengan sekatan pada jeriji boleh tanggal dan semak bacaan dua suis apung dengan pemerhatian limpahan pada model meja."
+date: "2026-12-15"
+language: "ms-MY"
+category: "Project Ideas"
+coverAlt: "Longkang cetek dan lutsinar di atas meja, dengan jeriji plastik boleh tanggal, dua suis apung kecil di kedudukan berasingan dan elektronik di bahagian kering di sisi"
+---
+
+Apabila jeriji pada longkang model disekat, air boleh naik di hulu walaupun paras di hilir masih rendah. Projek IoT ini membandingkan dua keadaan, iaitu jeriji bebas dan jeriji separa tertutup, dengan isipadu tuangan yang sama. Pelajar menghasilkan garis masa dua suis apung dan menyemaknya dengan pemerhatian air melimpah. Ini eksperimen meja, bukan sistem amaran banjir atau alat pemantauan longkang sebenar.
+
+## Pasang model dan tetapkan paras rujukan
+
+Gunakan saluran plastik lutsinar cetek, jeriji plastik boleh tanggal, sekeping plastik untuk menutup sebahagian jeriji, jag bersenggat dan dulang tadahan. Tandakan satu bibir limpahan model di hulu yang mengalir ke dulang, bukan ke meja. Letakkan seluruh saluran di dalam dulang yang boleh menampung lebih daripada isipadu satu tuangan. Hujung hilir juga mengalir ke dulang. Tuang dengan tangan supaya tiada pam atau pendawaian kuasa berhampiran air.
+
+Pasang satu suis apung kecil di hulu dan satu lagi di hilir, pada jarak kira-kira 5 cm dari jeriji di setiap sisi. Laraskan titik suis aktif pada aras mendatar yang sama, contohnya 10 mm di bawah bibir limpahan, jika julat mekanikal suis mengizinkan. Tuang perlahan dan semak titik aktif dengan pembaris. [Helaian data Cynergy3 RSF50](https://media.digikey.com/PDF/Data%20Sheets/Cynergy3%20PDFs/RSF50_Series.pdf) menunjukkan contoh suis menegak dengan satu titik pensuisan.
+
+Bekalkan ESP32 melalui bank kuasa USB 5 V. Gunakan suis sentuhan kering yang sesuai untuk input logik, satu GPIO bagi setiap suis dan perintang tarik naik ke 3.3 V. Sambungkan sisi satu lagi pada bumi sepunya. Semak dengan multimeter sama ada setiap suis terbuka atau tertutup apabila apungan diangkat, kemudian petakan bacaan kepada keadaan `tinggi` atau `rendah`. Rujuk [panduan input digital dan perintang tarik naik](/blog/pull-up-pull-down-floating-input-elektronik). Kekalkan penyambung, ESP32 dan bank kuasa di luar dulang, pada sisi kering.
+
+## Rekod perubahan, bukan anggaran kedalaman
+
+Baca kedua-dua input pada 20 Hz. Terima perubahan yang kekal sekurang-kurangnya 250 ms untuk mengurangkan kesan riak. Apabila hulu `tinggi` dan hilir `rendah` selama tiga saat berturut-turut selepas penapisan, rekodkan satu peristiwa `beza_paras` sehingga gabungan itu tamat. Jika kedua-duanya tinggi, simpan keadaan itu berasingan.
+
+Sambungkan ESP32 ke penghala setempat dalam [mod stesen Wi-Fi Espressif](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/wifi.html). Hantar ID cubaan, masa berlalu, keadaan kedua-dua suis dan label peristiwa melalui MQTT ke broker pada komputer riba. Papan pemuka melanggan topik cubaan dan memaparkan garis masa. Tentukan masa peristiwa pada ESP32, bukan semasa paket diterima. Simpan log bersiri supaya cubaan masih boleh disemak apabila Wi-Fi terputus. Pada garis masa, tambah catatan pemerhati tentang saat air mula melepasi bibir. Bezakan tuangan ini daripada [demo tolok hujan jungkit](/blog/iot-saliran-hujan-tolok-jungkit), yang mengira isipadu dan bukan keadaan paras pada dua titik.
+
+## Bandingkan dua keadaan
+
+1. Dalam rintis, cuba tuang 300 mL dalam 10 saat. Laraskan cerun dan penutup plastik supaya aliran bebas tidak melimpah, tetapi sekatan seperti penutupan tiga perempat bukaan menghasilkan limpahan ke dulang. Tetapkan geometri dan kadar tuangan selepas rintis, sebelum mengambil data.
+2. Ulang lima kali bagi setiap keadaan. Kosongkan model dan dulang antara cubaan. Kekalkan kedudukan suis, isipadu, tempoh dan lokasi tuangan. Catat masa limpahan secara berasingan, atau tandakan tiada limpahan.
+3. Sasarkan peristiwa `beza_paras` dalam sekurang-kurangnya empat daripada lima ujian tersekat dan tiada peristiwa dalam lima ujian bebas. Laporkan pemerhatian limpahan berasingan, termasuk percubaan apabila sensor dan pemerhati tidak sepadan.
+
+**Contoh hipotesis:** Hulu tinggi dan hilir rendah dari saat 6 hingga 11. Log menandakan peristiwa pada saat 9, sementara pemerhati mencatat limpahan pada saat 10. Dua masa itu merujuk kepada kejadian berbeza.
+
+## Had dan soalan lazim
+
+**Adakah beza paras membuktikan limpahan?** Tidak. Air boleh naik melepasi suis tanpa melepasi bibir. Kedudukan suis, kadar tuangan dan cerun menentukan sama ada keputusan itu berulang pada model ini.
+
+**Bolehkah suis mengukur kedalaman dalam milimeter?** Tidak. Suis hanya menunjukkan sama ada air telah melintasi titik suis; pembaris memberikan bacaan rujukan semasa persediaan.

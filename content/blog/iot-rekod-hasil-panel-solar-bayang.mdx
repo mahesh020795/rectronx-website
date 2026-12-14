@@ -1,0 +1,30 @@
+---
+title: "Ujian IoT Bayang Separa pada Panel Solar dengan Beban Tetap"
+excerpt: "Bandingkan kuasa panel kecil sebelum, semasa dan selepas dilindung kad, tanpa menukar beban atau sudut panel."
+category: "Project Ideas"
+date: "2026-12-15"
+language: "ms-MY"
+coverAlt: "Panel solar kecil yang sebahagiannya dilindung kad legap, bersama ESP32 dan modul INA219 di atas meja kerja"
+---
+
+Kad legap selebar suku panel nampak seperti cara mudah untuk mengurangkan cahaya sebanyak suku. Tetapi adakah kuasa pada perintang turut turun sebanyak itu? Dalam projek IoT ini, anda ukur kuasa yang benar-benar sampai ke satu beban apabila bayang melintasi panel kecil. Kekalkan kedudukan panel dan nilai perintang sepanjang ujian. Tiada bateri, penjejak matahari atau pengawal pengecasan; hasilnya ialah perbandingan berpasangan, bukan bacaan prestasi sepanjang hari.
+
+## Satu panel, satu perintang
+
+Untuk binaan minimum, sediakan ESP32 berkuasa USB, modul INA219, panel mini nominal 6 V, perintang kuasa, multimeter, lampu meja dengan kedudukan tetap dan kad legap. Pilih, sebagai contoh reka bentuk, panel dengan voltan litar terbuka yang didokumenkan tidak melebihi 8 V dalam keadaan ujian. Perintang 100 ohm berkadar 2 W memberikan ruang daripada anggaran had pelesapan 0.64 W pada 8 V, dikira dengan V kuasa dua dibahagi R. Semak juga julat arus dan nilai pirau pada modul sebenar. Pasang perintang jauh daripada kad dan bahan mudah rosak akibat haba.
+
+Sambungkan positif panel ke VIN+, kemudian VIN- ke perintang. Hujung perintang yang satu lagi kembali ke negatif panel dan GND bersama. Bekalkan modul yang serasi daripada 3.3 V ESP32 dan gunakan I2C dengan tarik naik ke 3.3 V. [Helaian data INA219 daripada Texas Instruments](https://www.ti.com/lit/ds/symlink/ina219.pdf) menunjukkan bahawa voltan bas diukur pada VIN- relatif kepada GND. Jadi bacaan itu ialah voltan pada beban dalam susunan ini. Semak tetapan penentukuran mengikut pirau sebenar; [rujukan modul INA219](/components/ina219) boleh membantu mengenal pasti pin sebelum pemasangan.
+
+## Jadikan perubahan bayang satu rekod berlabel
+
+Pada kadar satu sampel sesaat, baca voltan beban dan arus. Darab volt dengan miliampere untuk mendapatkan miliwatt. ESP32 menghantar nombor urutan, masa relatif, ID ulangan, label bayang, voltan, arus dan kuasa melalui Wi-Fi ke komputer riba. Simpan baris itu sebagai CSV dan paparkan graf kuasa melawan masa dengan penanda ketika kad dimasukkan atau dialih. Bina dahulu satu sesi dengan tiga label yang boleh dipilih oleh operator. Jika bacaan sensor gagal, tandakan baris tidak sah; jangan isikan sifar kerana panel yang benar-benar terlindung juga boleh memberikan bacaan rendah.
+
+## Jalankan siri tanpa bayang, berbayang, tanpa bayang
+
+Tandakan kedudukan lampu, panel dan kad. Selepas cahaya stabil, ambil tiga tetingkap 15 saat: tanpa bayang, tutup 25% permukaan aktif dari tepi yang sama, kemudian buka semula. Kekalkan jarak kad dari panel dan buang lima saat awal setiap tetingkap. Ulang tiga kali. Kira median daripada sepuluh sampel yang tinggal bagi setiap tetingkap lengkap. Gunakan purata dua median tanpa bayang sebagai rujukan bagi ulangan itu. Tolak ulangan jika rujukan sifar atau kedua-dua median tanpa bayang berbeza lebih daripada 5% relatif kepada median pertama. Catat juga arah kad supaya orang lain boleh mengulang geometri yang sama.
+
+**Contoh hipotesis:** median sebelum dan selepas ialah 200 dan 196 mW. Rujukannya 198 mW; jika median berbayang ialah 132 mW, kuasa berkurang kira-kira 33%. Itu contoh pengiraan, bukan jangkaan untuk setiap panel. Susun tetingkap, kriteria ulangan dan jadual CSV dalam [perancang projek akhir tahun](/tools/fyp-project-planner) sebelum pengumpulan data.
+
+## Had bacaan dan soalan lazim
+
+**Adakah angka ini kecekapan panel?** Tidak. Ia kuasa pada satu perintang, bukan kuasa maksimum panel atau nisbah kepada tenaga cahaya masuk. Kedudukan bayang relatif kepada sel, suhu panel dan spektrum lampu boleh mengubah hasil. Laporkan jenis lampu, orientasi kad dan nilai beban bersama graf; jangan gunakan satu peratusan daripada demo untuk menganggarkan hasil pemasangan bumbung.

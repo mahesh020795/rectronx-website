@@ -1,0 +1,34 @@
+---
+title: "Projek IoT: Kira Kitaran Pam Dispenser Sabun dengan Sensor Hall"
+excerpt: "Bezakan satu tekanan lengkap daripada tekanan separuh atau kepala pam yang ditahan, tanpa merekod identiti pengguna."
+category: "Project Ideas"
+date: "2026-12-15"
+language: "ms-MY"
+coverAlt: "Kepala pam dispenser sabun manual bersebelahan papan sensor Hall kecil dan magnet di atas meja"
+---
+
+Satu tekanan panjang pada kepala dispenser bukan lima tekanan, walaupun sensor dibaca berkali-kali. Untuk demo ini, bina pembilang yang hanya menambah satu selepas kepala pam mencapai kedudukan bawah dan kembali naik. Gunakan pam manual yang kosong dan kering. Yang direkod ialah kitaran mekanikal yang memenuhi takrif demo, bukan isipadu sabun, bilangan pengguna atau bukti kebersihan tangan.
+
+## Letakkan sensor pada hujung lejang
+
+Sediakan kepala pam berpegas, tapak yang tidak mudah berganjak, magnet kecil yang dipasang kukuh pada bahagian bergerak, papan sensor Hall digital dan ESP32. Pasang sensor pada pendakap pegun supaya medan magnet dikesan hampir di hujung lejang. Tinggalkan celah agar magnet tidak menghentam papan. Uji kedudukan dengan menekan suku, separuh dan penuh sambil memerhati bacaan GPIO. Jika bacaan berubah ketika separuh tekan, alihkan sensor sebelum menala perisian.
+
+Contoh komponen ialah papan pecah keluar DRV5032FA dengan keluaran tolak-tarik, dikuasakan pada 3.3 V bersama ESP32. [Helaian data DRV5032 oleh Texas Instruments](https://www.ti.com/lit/ds/symlink/drv5032.pdf) menyenaraikan varian FA dengan kadar pensampelan dalaman 20 Hz dan membezakan jenis keluarannya daripada varian salir terbuka. Semak kod varian serta pin bekalan pada papan sebenar. Sambungkan bumi bersama dan keluaran ke GPIO input; bekalkan ESP32 melalui USB 5 V daripada bank kuasa. Pam digerakkan dengan tangan sahaja. Tiada motor atau cecair diperlukan.
+
+## Satu kiraan selepas pam dilepaskan
+
+Baca GPIO setiap 10 ms. Terima perubahan setelah bacaan kekal pada keadaan baharu selama 150 ms sebagai tetapan awal. Selepas dihidupkan, tunggu keadaan rehat yang stabil; jangan kira kepala yang sudah ditekan ketika ESP32 bermula. Kemudian tandakan kitaran sebagai bermula apabila magnet dikesan secara stabil. Tambah pembilang hanya selepas isyarat kembali stabil kepada keadaan rehat. Menahan kepala pada kedudukan bawah tidak menambah kiraan. [Panduan menguji lantunan input ESP32](/blog/esp32-debounce-butang-ukur-masa-tepi) boleh membantu menyusun ujian penapisan, walaupun turun naik di sini boleh berpunca daripada gerakan magnet berhampiran ambang.
+
+Hantar satu rekod melalui Wi-Fi setempat kepada perkhidmatan HTTP di komputer bagi setiap kitaran sah. Gabungkan ID sesi peranti dengan nombor kitaran sebagai kunci unik supaya cubaan hantar semula tidak menggandakan baris dalam SQLite. Paparkan jumlah kitaran yang diterima dan masa sejak rekod terakhir. Untuk demo singkat, simpan rekod belum disahkan dalam penimbal RAM dan tandakan pada paparan apabila peranti tidak menghantar denyut status. Kehilangan kuasa sebelum penghantaran boleh menghilangkan rekod tertunda. Tiada nama, kad pengguna atau kamera digunakan.
+
+## Uji tekanan separuh dan tahan lama
+
+Mulakan dengan pembilang sifar. Buat sepuluh kitaran penuh; tahan kira-kira setengah saat di bawah dan tunggu setengah saat selepas dilepaskan. Nilai sasaran ialah sepuluh. Seterusnya buat lima tekanan separuh yang tidak sampai ke tanda hujung; sasarkan tiada penambahan. Untuk ujian terakhir, tahan satu tekanan penuh selama lima saat. Kiraan sepatutnya kekal semasa ditahan dan naik kepada sebelas selepas dilepaskan. Ulang ujian dan bandingkan log dengan catatan manual, termasuk sebarang tekanan yang terlepas.
+
+Tekanan pantas mungkin tidak melepasi tempoh penapisan, manakala magnet yang berganjak boleh mengubah titik pengesanan. Laporkan kadar tekanan yang digunakan, bukan ketepatan umum untuk semua dispenser. [Perancang Projek Akhir Tahun](/tools/fyp-project-planner) boleh digunakan untuk mengehadkan skop kepada satu mekanisme dan satu paparan.
+
+## Soalan Lazim
+
+**Adakah satu kiraan bermaksud sabun telah keluar?** Tidak. Pam kosong pun boleh menghasilkan satu kitaran sah. Projek ini tidak mengukur aliran atau memeriksa kandungan bekas.
+
+**Bolehkah kiraan digunakan untuk mengenal pasti orang?** Tidak. Rekod hanya merujuk kepada peranti dan kitarannya; seorang pengguna boleh menekan pam berkali-kali.

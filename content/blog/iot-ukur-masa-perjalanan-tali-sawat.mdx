@@ -1,0 +1,36 @@
+---
+title: "Projek IoT Ukur Masa Perjalanan Blok pada Tali Sawat Mini"
+excerpt: "Gunakan dua pancaran optik pada jarak tetap untuk membandingkan masa perjalanan dan kelajuan purata blok pada dua tetapan tali sawat meja."
+date: "2026-12-15"
+language: "ms-MY"
+category: "Project Ideas"
+coverAlt: "Model tali sawat kecil di atas meja dengan blok plastik dan dua pasang sensor optik yang merentasi tali sawat di kedudukan berasingan"
+---
+
+Berapa lama blok plastik mengambil masa untuk bergerak dari titik A ke titik B apabila tetapan tali sawat diubah? Projek ini membandingkan dua tetapan tetap pada model meja. Dua pancaran optik menandakan titik ukur; ESP32 merekod beza masa dan menghantar data untuk diplot. Hasilnya ialah perbandingan masa perjalanan dan anggaran kelajuan purata blok antara dua titik, bukan sistem pengiraan barang atau pelanggan, pengesanan sangkut, kawalan motor atau sistem keselamatan.
+
+## Tetapkan jarak dan bekalan
+
+Gunakan model tali sawat meja 5 V DC dengan pengadang fizikal sedia ada dan dua tetapan kelajuan tetap pada pengawal asalnya. Bekalkan model daripada bank kuasa USB yang memenuhi keperluan arus pengeluar. Gunakan bank kuasa USB berasingan untuk ESP32 dan pasangan sensor inframerah jenis pemancar dan penerima. ESP32 hanya membaca sensor dan tidak disambungkan kepada pengawal motor. Matikan model ketika melaras kedudukan sensor atau pengadang.
+
+Pasang pasangan A dan B dengan pancaran melintang pada ketinggian yang sama. Ukur jarak antara kedua-dua garis pancaran sepanjang arah pergerakan, contohnya 20.0 cm, dan tandakan pada rangka untuk semakan video. Pilih satu blok plastik legap yang lebih pendek daripada jarak itu. Gunakan penerima kolektor terbuka yang serasi 3.3 V, satu GPIO bagi setiap penerima, perintang tarik naik 10 kΩ ke 3.3 V dan bumi sepunya pada litar sensor. Semak sambungan melalui [panduan pendawaian Adafruit](https://learn.adafruit.com/ir-breakbeam-sensors/arduino). Uji setiap pasangan secara berasingan untuk mengesahkan bahawa pemancar A tidak mempengaruhi penerima B, dan sebaliknya.
+
+## Ukur dari tepi hadapan blok
+
+Mulakan setiap cubaan dengan kedua-dua pancaran lapang. Ambil masa A dan masa B apabila tepi hadapan blok mula memutuskan pancaran masing-masing. Semak GPIO setiap milisaat dan sahkan setiap perubahan selepas tiga sampel berturut-turut; gunakan cap masa sampel pertama yang kemudian disahkan. [Dokumentasi pemasa Espressif](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/esp_timer.html#obtaining-current-time) menerangkan jam setempat untuk membuat beza masa, sementara [panduan kadar pensampelan sensor](/blog/pilih-kadar-pensampelan-sensor-projek-iot) membantu menyemak sama ada sela bacaan cukup pendek.
+
+Terima satu pasangan A kemudian B bagi setiap cubaan. Jika salah satu bacaan tiada, tandakan cubaan tidak lengkap tanpa mengira kelajuan. Bahagikan jarak dalam meter dengan beza masa dalam saat. Hantar ID cubaan, tetapan, kedua-dua cap masa, jarak dan keputusan melalui Wi-Fi sebagai JSON ke pelayan HTTP setempat. Simpan CSV dan plot satu titik masa bagi setiap cubaan, dikelompokkan mengikut tetapan. Simpan log bersiri jika Wi-Fi terputus; masa ketibaan paket tidak digunakan untuk pengiraan.
+
+## Bandingkan dua tetapan dengan video rujukan
+
+1. Gunakan blok yang sama, dengan orientasi dan titik mula yang sama sebelum A. Biarkan tali sawat stabil pada tetapan dipilih sebelum setiap laluan. Ambil sepuluh cubaan bagi setiap tetapan dalam turutan berselang-seli. Jangan alih sensor sepanjang ujian.
+2. Rakam dari sisi pada 120 bingkai sesaat dengan kedua-dua tanda pancaran kelihatan. Tolak nombor bingkai ketika tepi blok melintasi A daripada nombor bingkai di B, kemudian bahagi dengan 120. Padankan rekod video dan ESP32 mengikut [panduan rekod data eksperimen](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot).
+3. Sasarkan sekurang-kurangnya sembilan daripada sepuluh cubaan bagi setiap tetapan sepadan dengan video dalam toleransi 0.03 saat. Bandingkan median dan julat masa bagi cubaan sah. Tetapkan lebih awal bahawa perbezaan median sekurang-kurangnya 10% daripada median tetapan perlahan akan dilaporkan sebagai perbezaan yang ketara untuk demo ini, bukan signifikan secara statistik.
+
+**Contoh hipotesis:** Untuk jarak 0.200 m, median 1.25 saat pada tetapan perlahan dan 0.80 saat pada tetapan laju bersamaan 0.16 m/s dan 0.25 m/s bagi masa median masing-masing. Masa perjalanan berkurang 36% dalam contoh ini.
+
+## Had dan soalan lazim
+
+**Adakah ini kelajuan motor atau tali sawat?** Tidak. Ini kelajuan purata blok antara pancaran. Blok yang tergelincir mungkin bergerak pada kelajuan berbeza daripada tali sawat.
+
+**Bolehkah graf menunjukkan pecutan?** Tidak. Dua cap masa hanya menunjukkan tempoh merentasi satu jarak. Graf tersebut membandingkan tempoh antara cubaan, bukan perubahan kelajuan di tengah laluan.

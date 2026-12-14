@@ -1,0 +1,30 @@
+---
+title: "Demo IoT Arus Motor Gear DC ketika Beban Bertambah"
+excerpt: "Rakam arus motor 6 V yang mengangkat pemberat ringan dan bezakan kesan beban daripada lonjakan ketika mula berpusing."
+category: "Project Ideas"
+date: "2026-12-15"
+language: "ms-MY"
+coverAlt: "Motor gear DC 6 V kecil dengan gelendong pada acinya, bersama modul pengesan arus kecil dan ESP32 di atas meja kerja"
+---
+
+Gelendong kosong dan gelendong yang mengangkat pemberat boleh kelihatan serupa dari jauh: kedua-duanya berpusing. Bezanya hendak dicari pada jejak arus, selepas lonjakan permulaan reda. Projek ini menggunakan motor gear DC 6 V dan INA219 untuk menunjukkan satu petunjuk pertambahan beban yang mungkin berguna dalam demo kesesakan. Aci kekal bebas berpusing. Anda tidak perlu menyekatnya untuk menghasilkan data, dan projek ini tidak meramal kerosakan mesin.
+
+## Bina laluan kuasa berasingan daripada laluan bacaan
+
+Sediakan ESP32 berkuasa USB, modul INA219 serasi 3.3 V, pemacu DRV8833, motor gear 6 V dengan spesifikasi pengeluar, bekalan DC 6 V berhad arus, gelendong kecil dan pemberat ringan. Satu pilihan ialah [motor Pololu 50:1 LP 6 V](https://www.pololu.com/product/1098), dengan arus tanpa beban tipikal 40 mA dan arus pegun teori 360 mA. Pololu mengesyorkan arus operasi berterusan pada atau di bawah kira-kira suku arus pegun, iaitu 90 mA bagi contoh ini. Nilai itu panduan pemilihan beban, bukan ambang pengesanan dan bukan alasan untuk menguji aci terkunci.
+
+Letakkan INA219 secara siri: positif bekalan 6 V ke VIN+, VIN- ke VM pemacu, dan motor ke keluaran jambatan pemacu. Satukan negatif bekalan dan GND logik, tetapi jangan bekalkan kuasa motor daripada pin ESP32. Bekalkan INA219 daripada 3.3 V dan baca melalui I2C dengan tarik naik 3.3 V. Semak nilai pirau dan julat ukur menurut [helaian data INA219](https://www.ti.com/lit/ds/symlink/ina219.pdf). Ikut [panduan pemacu DRV8833](https://www.ti.com/lit/ds/symlink/drv8833.pdf) untuk sambungan input, nyahganding dan had arus. [Panduan bumi sepunya ESP32 dan motor](/blog/common-ground-esp32-sensor-relay-motor) membantu menyemak laluan pulangan.
+
+## Ukur selepas motor mula berpusing
+
+Pasang motor dengan kukuh dan gunakan gelendong jejari kira-kira 5 mm. Lindungi gelendong daripada sentuhan, letakkan dulang cetek di bawah pemberat, dan sediakan laluan bebas yang lebih panjang daripada jarak angkatan maksimum bagi satu denyut. Kekalkan satu lapisan tali serta arah putaran yang sama. Cuba pemberat 25 g dahulu; tambah secara berperingkat hanya jika arus operasi kekal dalam had yang dipilih. Hentikan cubaan jika tali tersangkut, arus tunak melampaui had, atau putaran terhenti. Jangan gunakan hujung perjalanan sebagai kaedah berhenti.
+
+Untuk binaan minimum, butang memulakan putaran satu arah selama maksimum 1.2 saat tanpa PWM. ESP32 mengambil bacaan INA219 pada 20 Hz dengan tetapan penukaran yang muat dalam sela 50 ms. Simpan masa relatif, ID cubaan, label beban, voltan bas dan arus. Selepas motor berhenti, hantar sampel melalui Wi-Fi ke komputer riba untuk disimpan sebagai CSV. Paparkan graf arus per cubaan dengan 0.3 saat awal dilorek sebagai fasa permulaan, bukan sebahagian daripada keputusan.
+
+## Uji beza tanpa menghentikan aci
+
+Buat tiga larian kosong untuk mendapatkan median gabungan di luar fasa permulaan. Tetapkan ambang demo pada median kosong tambah 15 mA. Kemudian selang-selikan lima larian kosong dan lima larian dengan pemberat tetap daripada ujian awal. Tandakan beban meningkat jika lima sampel sah berturut-turut selepas fasa permulaan melebihi ambang. Cadangan sasaran: sekurang-kurangnya empat larian berbeban ditanda dan tiada larian kosong ditanda. Contoh hipotesis: median kosong 44 mA memberi ambang 59 mA. Senaraikan tetapan dan kriteria dalam [perancang projek akhir tahun](/tools/fyp-project-planner).
+
+## Had bacaan dan soalan lazim
+
+**Adakah tanda ini membuktikan motor tersekat?** Tidak. Sensor mengukur arus masuk pemacu, bukan arus lilitan secara terus, dan tidak mengukur kelajuan. Geseran, perubahan voltan atau tali yang bertindih boleh mengubah jejak. Keputusan hanya menunjukkan sama ada konfigurasi meja ini membezakan dua keadaan beban yang diuji.

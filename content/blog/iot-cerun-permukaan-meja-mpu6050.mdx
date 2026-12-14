@@ -1,0 +1,32 @@
+---
+title: "Log Sudut Pelantar Meja Berengsel dengan MPU6050"
+excerpt: "Bina perakam cerun statik satu paksi dan semak setiap aras dengan tolok sudut rujukan pada pelantar kayu."
+category: "Project Ideas"
+date: "2026-12-15"
+language: "ms-MY"
+coverAlt: "Pelantar kayu kecil berengsel dalam kedudukan condong, dengan modul MPU6050 biru terpasang dan tolok sudut di sebelahnya"
+---
+
+Apabila penyendal ditukar, permukaan kayu naik sedikit. Pada mata kasar, dua kedudukan boleh kelihatan hampir sama. Bolehkah sensor kecil membezakan kedua-duanya dan kembali hampir kepada bacaan asal apabila pelantar diratakan semula? Projek ini merekodkan sudut statik model meja berengsel dan membandingkannya dengan inklinometer, iaitu tolok sudut rujukan. Engsel mengehadkan gerakan kepada satu arah; binaan ini bukan model ramalan tanah runtuh atau alat pemantauan struktur.
+
+## Tetapkan paksi pada pelantar, bukan pada engsel
+
+Sediakan tapak kayu rata, pelantar ringan berengsel, penyendal tegar, inklinometer, ESP32 dan modul MPU6050 yang didokumenkan untuk bekalan dan logik I2C 3.3 V. Bekalkan ESP32 melalui USB dan gunakan rel 3.3 V untuk modul yang serasi. Sambungkan GND bersama serta SDA dan SCL, dengan tarik naik ke 3.3 V. Skru atau lekatkan modul secara tegar pada permukaan. Biarkan kabel longgar secukupnya supaya ia tidak menarik papan apabila sudut ditukar.
+
+Selarikan paksi X dengan arah naik pelantar dan paksi Z berserenjang dengan permukaan. Letakkan tolok di sebelah modul, menghadap arah yang sama. Mulakan dengan menghidupkan sensor daripada mod tidur dan memilih julat pecutan penuh ±2 g pada setiap paksi. [Spesifikasi MPU6050 daripada TDK InvenSense](https://product.tdk.com/system/files/dam/doc/product/sensor/mortion-inertial/imu/data_sheet/mpu-6000-datasheet1.pdf#page=12) menyenaraikan julat itu. Semak juga [rujukan komponen MPU6050](/components/mpu6050) untuk mengenal pasti sambungan modul.
+
+## Asingkan sudut pegun daripada gerakan
+
+Baca tiga paksi pada 20 Hz. Kira purata X dan Z dalam tetingkap satu saat, kemudian tukar `atan2(ax, az)` daripada radian kepada darjah. Andaikan paksi Z memberikan bacaan positif ketika rata; semak tanda bacaan X dengan mengangkat sisi bebas sekali. Betulkan tanda jika perlu, kemudian tolak sudut sifar yang dirakam ketika pelantar rata mengikut tolok. Kaedah dua paksi ini menggunakan komponen graviti ketika pegun, seperti dihuraikan dalam [nota kecondongan Analog Devices](https://www.analog.com/en/resources/app-notes/an-1057.html).
+
+ESP32 menghantar satu ringkasan sesaat melalui Wi-Fi setempat. Pelayan komputer riba menyimpan masa relatif, ID kedudukan, tiga purata pecutan, sudut, bacaan rujukan yang dimasukkan operator, dan label pegun atau peralihan. Paparkan dua siri sudut pada graf masa dan jadual beza mengikut kedudukan. Untuk binaan minimum, operator menanda permulaan peralihan dan mengesahkan bila pelantar bersandar penuh pada penyendal. Jangan masukkan bacaan peralihan dalam pengiraan ralat.
+
+## Uji kenaikan dan kepulangan ke titik sifar
+
+Laraskan penyendal supaya tolok menunjukkan kira-kira 0, 5, 10 dan 15 darjah. Gunakan bacaan tolok sebenar, bukan nilai sasaran, dalam jadual. Naikkan sudut satu demi satu, kemudian turun mengikut urutan songsang hingga rata. Tunggu tiga saat pada setiap kedudukan, simpan lima ringkasan sesaat, dan bandingkan median sensor dengan bacaan tolok. Ulang dua pusingan tanpa menetapkan sifar semula. Sasaran demo yang dicadangkan: beza mutlak tidak melebihi 2 darjah pada setiap kedudukan dan bacaan akhir rata dalam 1 darjah daripada sifar awal.
+
+**Contoh hipotesis:** pada rujukan 10.2 darjah, median 11.1 darjah memberikan beza 0.9 darjah. Jika titik kembali rata tersasar 1.4 darjah, sasaran titik sifar belum dipenuhi walaupun kedudukan condong lulus. Gunakan [panduan rekod eksperimen](/blog/rekod-data-eksperimen-laporan-projek-akhir-tahun-iot) untuk menyimpan kedua-dua keputusan.
+
+## Had bacaan dan soalan lazim
+
+**Mengapa sudut melonjak ketika penyendal dialih?** Pecutan daripada tangan bercampur dengan graviti. Graf semasa bergerak bukan ukuran cerun statik. Jika beza kekal selepas berhenti, periksa pemasangan sensor, kelegaan engsel dan ketepatan tolok. Pelarasan sifar sahaja tidak membetulkan ralat skala atau paksi yang senget.
